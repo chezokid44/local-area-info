@@ -27,7 +27,7 @@ function posted(string $name, bool $trim = true): string
 
 function page(string $title, string $body): never
 {
-    echo '<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    echo '<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">'
         . '<meta name="robots" content="noindex"><title>' . h($title) . '</title><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/site.css"></head>'
         . '<body><main class="panel-page"><div class="panel wide"><h1>' . h($title) . "</h1>$body</div></main></body></html>";
     exit;
