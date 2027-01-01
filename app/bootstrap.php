@@ -14,12 +14,17 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
+function config_file(): string
+{
+    return getenv('APP_CONFIG') ?: __DIR__ . '/config.php';
+}
+
 /** Read a setting from config.php, e.g. config('db'). */
 function config(string $key): mixed
 {
     static $config = null;
     if ($config === null) {
-        $file = getenv('APP_CONFIG') ?: __DIR__ . '/config.php';
+        $file = config_file();
         if (!is_file($file)) {
             throw new RuntimeException('Missing app/config.php. Copy config.example.php and fill it in.');
         }

@@ -13,20 +13,27 @@ final class Db
     public static function pdo(): PDO
     {
         if (self::$pdo === null) {
-            $c = config('db');
-            self::$pdo = new PDO(
-                "mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset=utf8mb4",
-                $c['user'],
-                $c['password'],
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                    PDO::ATTR_EMULATE_PREPARES => false,
-                ]
-            );
-            self::$pdo->exec("SET time_zone = '+00:00', sql_mode = 'STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION'");
+            self::connect(config('db'));
         }
         return self::$pdo;
+    }
+
+    /** Connect with these details. The installer uses this before config.php exists. */
+    public static function connect(array $c): void
+    {
+        $pdo = new PDO(
+            "mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset=utf8mb4",
+            $c['user'],
+            $c['password'],
+            [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false,
+                PDO::ATTR_TIMEOUT => 10,
+            ]
+        );
+        $pdo->exec("SET time_zone = '+00:00', sql_mode = 'STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION'");
+        self::$pdo = $pdo;
     }
 
     public static function run(string $sql, array $params = []): \PDOStatement

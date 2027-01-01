@@ -20,17 +20,24 @@ area with roles, settings and bans by email, username and IP address.
 
 ## Setting up on 20i
 
-1. Create a **Linux** hosting package, set PHP to 8.4, and create a MySQL database and a mailbox such as `noreply@your-domain`.
-2. Turn on the free SSL certificate and **Force SSL**.
-3. Upload `app/` and the contents of `public_html/`.
-4. Copy `app/config.example.php` to `app/config.php` and fill it in. Never commit that file.
-5. Over SSH, in the folder that holds `app/`, run:
-   ```
-   php app/bin/migrate.php
-   php app/bin/create-admin.php YourName you@example.com
-   ```
-6. Log in, open **Admin**, and check that the IP address shown is yours. If it isn't, IP bans would hit the wrong
-   people: see `client_ip_key` in `app/config.example.php`.
+No SSH is needed.
+
+1. Create a **Linux** hosting package and set PHP to 8.4.
+2. Create a MySQL database, and a mailbox for the site to send from, such as `noreply@your-domain`.
+3. Upload the `app` and `public_html` folders, using the File Manager or FTP. `public_html` already exists, so its
+   contents go into it. `app` goes beside it, not inside it. Remove any holding page 20i put in `public_html`.
+4. Open `/install.php` on the site's address and fill in the form. It asks for a code from
+   `app/storage/install-code.txt`, so nobody else can set the site up before you do.
+5. Log in, open **Admin**, and check that the IP address shown is yours. If it isn't, IP bans would hit the wrong
+   people: see `client_ip_key` in `app/config.example.php`. Check again once your own domain is in use.
+
+**Uploading a new version:** make a backup, upload both folders over the old ones, then open `/install.php` again. It
+updates the database if the new version needs it. `app/config.php` is not part of the download, so it is left alone.
+
+**Changing the site's address:** edit `base_url` in `app/config.php` with the File Manager, and turn on **Force SSL**
+for the new domain. Links in emails use this address.
+
+With SSH, `php app/bin/migrate.php` and `php app/bin/create-admin.php <username> <email>` do the same jobs.
 
 ## How bans work
 
