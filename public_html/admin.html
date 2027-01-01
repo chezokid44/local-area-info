@@ -21,18 +21,20 @@
           <button type="button" role="tab" data-tab="overview" aria-controls="tab-overview">Overview</button>
           <button type="button" role="tab" data-tab="approvals" aria-controls="tab-approvals">Approvals</button>
           <button type="button" role="tab" data-tab="reports" aria-controls="tab-reports">Reports</button>
+          <button type="button" role="tab" data-tab="messages" aria-controls="tab-messages">Messages</button>
           <button type="button" role="tab" data-tab="news" aria-controls="tab-news">News</button>
           <button type="button" role="tab" data-tab="people" aria-controls="tab-people">People</button>
           <button type="button" role="tab" data-tab="bans" aria-controls="tab-bans">Bans</button>
           <button type="button" role="tab" data-tab="forum" aria-controls="tab-forum">Forum</button>
           <button type="button" role="tab" data-tab="words" aria-controls="tab-words">Blocked words</button>
           <button type="button" role="tab" data-tab="settings" aria-controls="tab-settings">Settings</button>
+          <button type="button" role="tab" data-tab="checks" aria-controls="tab-checks">Site check</button>
         </div>
         <p class="notice" id="message" role="status" hidden></p>
 
         <section class="stack" id="tab-overview" role="tabpanel" aria-label="Overview">
           <dl class="figures" id="figures"></dl>
-          <p class="hint">Your IP address is <strong id="my-ip"></strong>. If this is not what a "what is my IP" site shows, IP bans will not work properly. See the README.</p>
+          <p class="hint">Your IP address is <strong id="my-ip"></strong>. If this is not what a "what is my IP" site shows, IP bans will not work properly. Site check has more about this.</p>
           <h2>Recent admin actions</h2>
           <p id="log-empty" hidden>Nothing yet. Bans, role changes and settings changes will be recorded here.</p>
           <table class="cards"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody id="log"></tbody></table>
@@ -44,6 +46,10 @@
 
         <section class="stack" id="tab-reports" role="tabpanel" aria-label="Reports" hidden>
           <div id="reports"></div>
+        </section>
+
+        <section class="stack" id="tab-messages" role="tabpanel" aria-label="Messages" hidden>
+          <div id="messages"></div>
         </section>
 
         <section class="stack" id="tab-news" role="tabpanel" aria-label="News" hidden>
@@ -112,11 +118,19 @@
           <div class="words" id="words"></div>
         </section>
 
+        <section class="stack" id="tab-checks" role="tabpanel" aria-label="Site check" hidden>
+          <p>This tests the things that depend on your hosting. Run it after every move or update.</p>
+          <ul class="checks" id="checks"></ul>
+          <h2>Test email</h2>
+          <p><button type="button" id="test-email">Send me a test email</button></p>
+        </section>
+
         <section class="stack" id="tab-settings" role="tabpanel" aria-label="Settings" hidden>
           <form id="settings">
             <label>Site name <input name="site_name" id="site_name" maxlength="60" required></label>
             <label>Tagline <small>Shown under the name on the home page.</small> <input name="tagline" id="tagline" maxlength="200"></label>
-            <label>Contact email <small>Shown in the footer. Leave empty to hide it.</small> <input name="contact_email" id="contact_email" type="email"></label>
+            <label>Who runs the site <small>The name of the person or group responsible. Shown on the privacy, rules and contact pages.</small> <input name="operator_name" id="operator_name" maxlength="120"></label>
+            <label>Contact email <small>Shown on the same pages. Messages from the contact page are sent here.</small> <input name="contact_email" id="contact_email" type="email"></label>
             <label>Business directory distance, in miles <small>Listings already added are not affected.</small> <input name="radius_miles" id="radius_miles" type="number" min="1" max="50" required></label>
             <label class="check"><input type="checkbox" name="registration_open" id="registration_open"> Let new people sign up</label>
             <button type="submit">Save settings</button>

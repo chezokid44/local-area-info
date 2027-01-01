@@ -73,6 +73,16 @@ final class Admin
         return $user ?? throw new ApiError(404, 'That person no longer has an account.');
     }
 
+    /** For someone who asks to be forgotten but can't log in to do it themselves. */
+    public static function deleteUser(): array
+    {
+        $actor = Auth::require('admin');
+        $user = self::target();
+        Account::erase($user, true);
+        self::log($actor, 'delete', "an account (number {$user['id']}) and everything it posted");
+        return ['message' => "{$user['username']} and everything they posted has been deleted."];
+    }
+
     public static function bans(): array
     {
         Auth::require('moderator');
@@ -174,6 +184,7 @@ final class Admin
         $name = Request::text('site_name', 60);
         $tagline = Request::text('tagline', 200);
         $contact = Request::text('contact_email', 190);
+        $operator = Request::text('operator_name', 120);
         $radius = Request::int('radius_miles');
         if ($radius < 1 || $radius > 50) {
             throw new ApiError(422, 'Choose between 1 and 50 miles.', 'radius_miles');
@@ -186,6 +197,7 @@ final class Admin
         }
         Settings::set('site_name', $name);
         Settings::set('tagline', $tagline);
+        Settings::set('operator_name', $operator);
         Settings::set('contact_email', $contact);
         Settings::set('radius_miles', (string) $radius);
         Settings::set('registration_open', Request::bool('registration_open') ? '1' : '0');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Every /api/... address comes here. The code itself lives in /app, outside the public folder.
 require __DIR__ . '/../../app/bootstrap.php';
 
-use App\{Account, Admin, ApiError, Approvals, Businesses, Events, Forum, News, Photos, Reports, Request};
+use App\{Account, Admin, ApiError, Approvals, Businesses, Checks, Events, Forum, Messages, News, Photos, Reports, Request};
 
 $routes = [
     'GET site' => [Account::class, 'site'],
@@ -16,6 +16,8 @@ $routes = [
     'POST forgot' => [Account::class, 'forgot'],
     'POST reset' => [Account::class, 'reset'],
     'POST password' => [Account::class, 'changePassword'],
+    'POST account/delete' => [Account::class, 'close'],
+    'POST contact' => [Messages::class, 'create'],
     'GET news' => [News::class, 'index'],
     'GET news/item' => [News::class, 'item'],
     'GET events' => [Events::class, 'month'],
@@ -48,6 +50,7 @@ $routes = [
     'GET admin/users' => [Admin::class, 'users'],
     'POST admin/users/role' => [Admin::class, 'setRole'],
     'POST admin/users/ban' => [Admin::class, 'banUser'],
+    'POST admin/users/delete' => [Admin::class, 'deleteUser'],
     'GET admin/bans' => [Admin::class, 'bans'],
     'POST admin/bans' => [Admin::class, 'addBan'],
     'POST admin/bans/remove' => [Admin::class, 'removeBan'],
@@ -68,6 +71,10 @@ $routes = [
     'POST admin/forum/section/delete' => [Forum::class, 'deleteCategory'],
     'GET admin/reports' => [Reports::class, 'index'],
     'POST admin/reports' => [Reports::class, 'resolve'],
+    'GET admin/messages' => [Messages::class, 'index'],
+    'POST admin/messages/close' => [Messages::class, 'close'],
+    'GET admin/checks' => [Checks::class, 'index'],
+    'POST admin/checks/email' => [Checks::class, 'email'],
     'POST admin/settings' => [Admin::class, 'saveSettings'],
 ];
 

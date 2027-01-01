@@ -10,7 +10,7 @@ if (events.length) $('home-events').replaceChildren(el('ul', { className: 'agend
 if (topics.length) {
   $('home-forum').replaceChildren(
     el('ul', { className: 'topics' }, ...topics.map((topic) => el('li', {}, el('a', { href: `/forum.html?topic=${topic.id}` }, topic.title),
-      el('span', { className: 'hint' }, `${topic.category}, ${topic.replies} ${topic.replies === 1 ? 'reply' : 'replies'}, last post ${postedAt(topic.last_post_at)}`)))),
+      el('span', { className: 'hint' }, `${topic.category}, last post ${postedAt(topic.last_post_at)}`)))),
     el('p', {}, el('a', { href: '/forum.html' }, 'Go to the forum')));
 }
 if (photos.length) $('home-gallery').replaceChildren(el('div', { className: 'tiles small' }, ...photos.map(photoTile)), el('p', {}, el('a', { href: '/gallery.html' }, 'See all photos')));

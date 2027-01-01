@@ -54,6 +54,14 @@ final class Photos
         return $photo;
     }
 
+    /** Everything one member has shared. Pictures on news stories stay. */
+    public static function removeAllBy(int $userId): void
+    {
+        foreach (Db::all("SELECT id FROM photos WHERE user_id = ? AND kind = 'gallery'", [$userId]) as $photo) {
+            self::remove($photo['id']);
+        }
+    }
+
     private static function canEdit(array $photo, ?array $user): bool
     {
         return $user && (Auth::isStaff($user) || $photo['user_id'] === $user['id']);
@@ -83,7 +91,7 @@ final class Photos
         }
         header('Content-Type: image/jpeg');
         header('Content-Length: ' . filesize($path));
-        header('Cache-Control: ' . ($photo['status'] === 'approved' ? 'public, max-age=86400' : 'private, no-store'));
+        header('Cache-Control: ' . ($photo['status'] === 'approved' ? 'private, max-age=3600' : 'private, no-store'));
         readfile($path);
         exit;
     }

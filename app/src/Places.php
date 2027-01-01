@@ -48,6 +48,12 @@ final class Places
         return self::distance(self::CENTRE, [(float) $at['latitude'], (float) $at['longitude']]);
     }
 
+    /** Throw if postcodes can't be looked up at the moment. */
+    public static function test(): void
+    {
+        self::lookUp('WS6 7AA');
+    }
+
     /** Ask postcodes.io, a free service using open Ordnance Survey and ONS data. Only the postcode is sent. */
     private static function lookUp(string $postcode): array
     {

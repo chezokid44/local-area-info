@@ -35,6 +35,14 @@
             <input name="new_password" id="new_password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
           <button type="submit">Change password</button>
         </form>
+        <h2>Delete your account</h2>
+        <p>This deletes your account, photos and events for good. Any business listings you look after stay in the directory without an owner.</p>
+        <p><button type="button" class="plain" id="close-open">Delete my account</button></p>
+        <form id="close-account" hidden>
+          <label class="check"><input type="checkbox" name="erase_posts" id="erase_posts"> <span>Also erase everything I wrote in the forum. If you leave this empty, your posts stay, marked "Deleted account".</span></label>
+          <label>Your password <input name="password" id="close-password" type="password" autocomplete="current-password" required></label>
+          <button type="submit">Delete my account for good</button>
+        </form>
       </div>
     </div>
   </main>

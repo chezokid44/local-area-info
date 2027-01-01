@@ -44,6 +44,9 @@ final class Account
         self::validUsername($username);
         self::validEmail($email);
         self::validPassword($password);
+        if (!Request::bool('agree')) {
+            throw new ApiError(422, 'Please tick this box to sign up.', 'agree');
+        }
         if (in_array(strtolower($username), self::RESERVED, true)) {
             throw new ApiError(422, 'That username is not available.', 'username');
         }
@@ -220,6 +223,34 @@ final class Account
         return ['message' => 'Your password has been changed. Any other devices have been logged out.'];
     }
 
+    /** Someone closing their own account. */
+    public static function close(): array
+    {
+        $user = Auth::require();
+        RateLimit::check('change-password', (string) $user['id'], 8, 900);
+        if (!password_verify(Request::text('password', 200, false), $user['password_hash'])) {
+            RateLimit::hit('change-password', (string) $user['id']);
+            throw new ApiError(422, 'That is not your current password.', 'password');
+        }
+        self::erase($user, Request::bool('erase_posts'));
+        Auth::logout();
+        return ['message' => 'Your account has been deleted.'];
+    }
+
+    /** Delete a member with their photos and events. Listings they looked after stay, with no owner. */
+    public static function erase(array $user, bool $posts): void
+    {
+        if (Auth::isStaff($user)) {
+            throw new ApiError(422, 'This account belongs to a moderator or admin. An admin needs to change its role to Member first.');
+        }
+        Db::transaction(function () use ($user, $posts): void {
+            $posts && Forum::eraseAllBy($user['id']);
+            Db::run('DELETE FROM events WHERE user_id = ?', [$user['id']]);
+            Photos::removeAllBy($user['id']);
+            Db::run('DELETE FROM users WHERE id = ?', [$user['id']]);
+        });
+    }
+
     public static function logout(): array
     {
         Auth::logout();
@@ -252,15 +283,18 @@ final class Account
     /** What every page needs: the site's details and who is logged in. */
     public static function site(): array
     {
+        Tidy::daily();
         $user = Auth::user();
         return [
             'site_name' => Settings::get('site_name'),
             'tagline' => Settings::get('tagline'),
+            'operator_name' => Settings::get('operator_name'),
             'contact_email' => Settings::get('contact_email'),
             'registration_open' => Settings::get('registration_open') === '1',
             'radius_miles' => Businesses::radius(),
             'waiting' => $user && Auth::isStaff($user) ? Approvals::count() : 0,
             'reports' => $user && Auth::isStaff($user) ? Reports::count() : 0,
+            'messages' => $user && $user['role'] === 'admin' ? Messages::count() : 0,
             'user' => $user ? self::publicUser($user) : null,
         ];
     }

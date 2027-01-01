@@ -13,7 +13,7 @@ if (!str_ends_with(config('db')['name'], '_test') || config('mail')['transport']
     || config('postcode_api') !== 'http://127.0.0.1:8098') {
     exit("This is not a test config. Stopping so no real data is lost.\n");
 }
-foreach (['reports', 'posts', 'topics', 'news', 'photos', 'events', 'business_changes', 'business_claims', 'businesses', 'postcodes', 'sessions', 'email_tokens', 'bans', 'rate_hits', 'admin_log', 'users'] as $table) {
+foreach (['messages', 'reports', 'posts', 'topics', 'news', 'photos', 'events', 'business_changes', 'business_claims', 'businesses', 'postcodes', 'sessions', 'email_tokens', 'bans', 'rate_hits', 'admin_log', 'users'] as $table) {
     Db::run("DELETE FROM $table");
 }
 $mailLog = __DIR__ . '/../storage/mail.log';
@@ -85,7 +85,7 @@ function mail_token(string $page): string
 function join_site(string $name, string $email, string $ip): Visitor
 {
     $v = new Visitor($ip);
-    $v->call('register', ['username' => $name, 'email' => $email, 'password' => 'three random words']);
+    $v->call('register', ['username' => $name, 'email' => $email, 'password' => 'three random words', 'agree' => true]);
     $v->call('verify', ['token' => mail_token('verify')]);
     return $v;
 }
@@ -96,7 +96,8 @@ function user_id(string $name): int
 
 // --- Sign-up and email confirmation
 $a = new Visitor('198.51.100.1');
-$good = ['username' => 'Alice', 'email' => 'alice@example.com', 'password' => 'three random words'];
+$good = ['username' => 'Alice', 'email' => 'alice@example.com', 'password' => 'three random words', 'agree' => true];
+check('must agree to the rules', $a->call('register', ['agree' => false] + $good)['field'] === 'agree');
 check('short password refused', $a->call('register', ['password' => 'short'] + $good)['field'] === 'password');
 check('bad username refused', $a->call('register', ['username' => '<b>x</b>'] + $good)['field'] === 'username');
 check('reserved username refused', $a->call('register', ['username' => 'Admin'] + $good)['field'] === 'username');
@@ -120,7 +121,7 @@ check('same origin allowed', $a->call('logout', [], ["Origin: http://127.0.0.1:$
 
 // --- Login and passwords
 check('wrong password refused', $a->call('login', ['login' => 'alice', 'password' => 'nope'])['status'] === 401);
-check('login by email works', $a->call('login', ['login' => 'ALICE@example.com', 'password' => 'three random words'])['status'] === 200);
+check('login by email works', $a->call('login', ['login' => 'ALICE@example.com', 'password' => 'three random words', 'agree' => true])['status'] === 200);
 $other = new Visitor('198.51.100.2');
 $other->call('login', ['login' => 'alice', 'password' => 'three random words']);
 check('change password needs the current one', $a->call('password', ['password' => 'x', 'new_password' => 'another long one'])['field'] === 'password');
@@ -172,14 +173,14 @@ $banned = $a->call('login', ['login' => 'alice', 'password' => 'brand new passwo
 check('banned person cannot log in', $banned['status'] === 403 && str_contains($banned['error'], 'banned'));
 check('ban reason is not shown to them', !str_contains($banned['error'], 'Spam'));
 check('wrong password does not reveal a ban', $other->call('login', ['login' => 'alice', 'password' => 'nope'])['status'] === 401);
-check('banned email with +tag cannot sign up', $guest->call('register', ['username' => 'Fresh', 'email' => 'alice+2@example.com', 'password' => 'three random words'])['status'] === 403);
+check('banned email with +tag cannot sign up', $guest->call('register', ['username' => 'Fresh', 'email' => 'alice+2@example.com', 'password' => 'three random words', 'agree' => true])['status'] === 403);
 Db::run('UPDATE bans SET expires_at = ?', [db_time(-1)]);
 check('an expired ban stops applying', $a->call('login', ['login' => 'alice', 'password' => 'brand new password'])['status'] === 200);
 
 $carol = join_site('Carol', 'carol@example.com', '203.0.113.50');
 check('ban by IP range', $mod->call('admin/bans', ['type' => 'ip', 'value' => '203.0.113.0/24'])['status'] === 200);
 check('IP ban logs out people on it', $carol->user() === null);
-check('IP ban blocks sign-up', (new Visitor('203.0.113.9'))->call('register', ['username' => 'Dave', 'email' => 'd@example.com', 'password' => 'three random words'])['status'] === 403);
+check('IP ban blocks sign-up', (new Visitor('203.0.113.9'))->call('register', ['username' => 'Dave', 'email' => 'd@example.com', 'password' => 'three random words', 'agree' => true])['status'] === 403);
 check('IP ban spares neighbours', $a->user() === 'Alice');
 check('banned IP can still read the site', $carol->call('site')['status'] === 200);
 $mod->ip = '203.0.113.77';
@@ -196,7 +197,7 @@ check('cannot ban staff by username', $mod->call('admin/bans', ['type' => 'usern
 check('cannot ban staff by button', $mod->call('admin/users/ban', ['user_id' => user_id('Boss')])['status'] === 422);
 check('cannot ban a domain staff use', $mod->call('admin/bans', ['type' => 'email', 'value' => '@example.com'])['status'] === 422);
 check('ban a whole email domain', $mod->call('admin/bans', ['type' => 'email', 'value' => '@spam.test'])['status'] === 200);
-check('domain ban blocks sign-up', $guest->call('register', ['username' => 'Spammer', 'email' => 'x@spam.test', 'password' => 'three random words'])['status'] === 403);
+check('domain ban blocks sign-up', $guest->call('register', ['username' => 'Spammer', 'email' => 'x@spam.test', 'password' => 'three random words', 'agree' => true])['status'] === 403);
 
 check('IPv6 ban covers the household', Bans::normalise('ip', '2001:db8:1:2:aaaa::1') === '2001:db8:1:2::/64'
     && Bans::ipMatches('2001:db8:1:2:bbbb::9', '2001:db8:1:2::/64') && !Bans::ipMatches('2001:db8:1:3::1', '2001:db8:1:2::/64'));
@@ -220,7 +221,7 @@ foreach (['Scunthorpe United', 'The Cock Inn', 'Dick Turpin', 'assistant class',
     $found = WordFilter::find($text);
     check("allows: $text", $found === null || $text === 'mishit is fine?');
 }
-check('blocked word in a username', $guest->call('register', ['username' => 'big_tw4t', 'email' => 'q@example.net', 'password' => 'three random words'])['field'] === 'username');
+check('blocked word in a username', $guest->call('register', ['username' => 'big_tw4t', 'email' => 'q@example.net', 'password' => 'three random words', 'agree' => true])['field'] === 'username');
 
 // --- News
 $story = ['title' => 'Road works', 'summary' => 'Short', 'body' => "One\n\nTwo", 'village' => 'both', 'publish' => false];
@@ -320,7 +321,8 @@ check('guest cannot post', $guest->call('forum/topics', $post)['status'] === 401
 $topic = $a->call('forum/topics', $post)['id'];
 check('topic is live at once', $guest->call("forum/topics?category=$section")['topics'][0]['title'] === 'Lost cat' && $guest->call('home')['topics'][0]['id'] === $topic);
 check('swearing refused in the forum', $a->call('forum/topics', ['body' => 'what the f.u.c.k'] + $post)['field'] === 'body' && $dave->call('forum/posts', ['topic_id' => $topic, 'body' => 'shit'])['field'] === 'body');
-check('reply works', $dave->call('forum/posts', ['topic_id' => $topic, 'body' => 'Seen on Station Street'])['status'] === 200 && $guest->call("forum/topics?category=$section")['topics'][0]['replies'] === 1);
+check('reply works', $dave->call('forum/posts', ['topic_id' => $topic, 'body' => 'Seen on Station Street'])['status'] === 200 && (int) Db::value('SELECT replies FROM topics WHERE id = ?', [$topic]) === 1);
+check('reply counts are not sent out', !str_contains(json_encode([$guest->call('forum/topics'), $guest->call('home'), $guest->call("forum/topic?id=$topic")]), 'replies'));
 $posts = $dave->call("forum/topic?id=$topic")['posts'];
 check('only your own posts can be edited', !$posts[0]['can_edit'] && $posts[1]['can_edit'] && $dave->call('forum/posts/edit', ['id' => $posts[0]['id'], 'body' => 'x'])['status'] === 403);
 check('edit works and is marked', $dave->call('forum/posts/edit', ['id' => $posts[1]['id'], 'body' => 'Seen on Walsall Road'])['status'] === 200 && $guest->call("forum/topic?id=$topic")['posts'][1]['edited_at'] !== null);
@@ -328,7 +330,7 @@ check('search finds replies', $guest->call('forum/topics?q=walsall+road')['total
 check('member cannot moderate', $dave->call('admin/forum/post', ['id' => $posts[0]['id'], 'hidden' => true])['status'] === 403 && $dave->call('admin/forum/topic', ['id' => $topic])['status'] === 403);
 $mod->call('admin/forum/post', ['id' => $posts[1]['id'], 'hidden' => true]);
 $seen = $guest->call("forum/topic?id=$topic");
-check('hidden post text is not sent out', $seen['posts'][1]['body'] === '' && $seen['topic']['replies'] === 0 && $guest->call('forum/topics?q=walsall+road')['total'] === 0);
+check('hidden post text is not sent out', $seen['posts'][1]['body'] === '' && (int) Db::value('SELECT replies FROM topics WHERE id = ?', [$topic]) === 0 && $guest->call('forum/topics?q=walsall+road')['total'] === 0);
 check('staff can still read it', $mod->call("forum/topic?id=$topic")['posts'][1]['body'] !== '');
 check('author cannot undo that', $dave->call('forum/posts/edit', ['id' => $posts[1]['id'], 'body' => 'x'])['status'] === 403);
 $mod->call('admin/forum/topic', ['id' => $topic, 'category_id' => $section, 'locked' => true]);
@@ -393,6 +395,70 @@ $mod->call('admin/reports', ['type' => 'photo', 'id' => $pic, 'hide' => true]);
 check('hiding from a report works', $fetch($guest, "photos/file?id=$pic")[1] === 404 && $mod->call('admin/reports')['reports'] === []);
 check('ban can hide everything they posted', $guest->call('forum/topics')['total'] === 4
     && $mod->call('admin/users/ban', ['user_id' => user_id('Dave'), 'hide_posts' => true])['status'] === 200 && $guest->call('forum/topics')['total'] === 0);
+
+// --- Contact page
+$letter = ['name' => 'Dave', 'email' => 'dave@example.com', 'topic' => 'decision', 'body' => 'Please look at my ban again.'];
+$banned = new Visitor($dave->ip);
+check('a banned person can write in', $banned->call('contact', $letter)['status'] === 200);
+check('contact form checks its fields', $guest->call('contact', ['topic' => 'x'] + $letter)['field'] === 'topic' && $guest->call('contact', ['email' => "a@b.com\nBcc: c@d.com"] + $letter)['field'] === 'email'
+    && $guest->call('contact', ['body' => ''] + $letter)['field'] === 'body');
+check('bot trap stores no message', $guest->call('contact', ['website' => 'x'] + $letter)['status'] === 200 && (int) Db::value('SELECT COUNT(*) FROM messages') === 1);
+check('moderator cannot read messages', $mod->call('admin/messages')['status'] === 403 && $mod->call('site')['messages'] === 0);
+$letters = $boss->call('admin/messages')['messages'];
+check('admin reads messages', $letters[0]['body'] === $letter['body'] && $boss->call('site')['messages'] === 1);
+$boss->call('admin/messages/close', ['id' => $letters[0]['id']]);
+check('message can be closed', $boss->call('site')['messages'] === 0);
+
+// --- Site check
+$checks = array_column($boss->call('admin/checks')['checks'], 'result', 'name');
+check('site check runs', $checks['PHP extensions'] === 'good' && $checks['Database'] === 'good' && $checks['Saving photos'] === 'good' && $checks['Postcode lookup'] === 'good' && $checks['Who runs the site'] === 'bad');
+check('test email', $boss->call('admin/checks/email', [])['status'] === 200 && str_contains((string) file_get_contents($mailLog), 'your site can send email'));
+
+// --- Deleting accounts
+$eve = join_site('Evelyn', 'eve@example.com', '198.51.100.77');
+$frank = join_site('Frankie', 'frank@example.com', '198.51.100.78');
+$shared = $eve->call('forum/topics', $post)['id'];
+$alone = $eve->call('forum/topics', $post)['id'];
+$frank->call('forum/posts', ['topic_id' => $shared, 'body' => 'Franks words']);
+$frankTopic = $frank->call('forum/topics', ['title' => 'Kept topic'] + $post)['id'];
+$evePic = $eve->call('photos', $photo)['id'];
+check('deleting needs the password', $eve->call('account/delete', ['password' => 'wrong wrong wrong'])['field'] === 'password' && user_id('Evelyn') > 0);
+check('staff cannot delete themselves', $mod->call('account/delete', ['password' => 'three random words'])['status'] === 422);
+check('member can delete their account', $eve->call('account/delete', ['password' => 'three random words', 'erase_posts' => true])['status'] === 200 && user_id('Evelyn') === 0 && $eve->user() === null);
+$left = $mod->call("forum/topic?id=$shared");
+check('their words are erased', $left['topic']['title'] === 'Removed topic' && $left['posts'][0]['body'] === '' && $left['posts'][1]['body'] === 'Franks words' && $mod->call("forum/topic?id=$alone")['status'] === 404);
+check('their photos are erased', !Db::value('SELECT id FROM photos WHERE id = ?', [$evePic]));
+$frank->call('account/delete', ['password' => 'three random words']);
+check('posts can be left behind without a name', $guest->call("forum/topic?id=$frankTopic")['posts'][0]['username'] === null && $guest->call("forum/topic?id=$frankTopic")['posts'][0]['body'] !== '');
+check('only admins delete other people', $mod->call('admin/users/delete', ['user_id' => user_id('Dave')])['status'] === 403
+    && $boss->call('admin/users/delete', ['user_id' => user_id('Mod1')])['status'] === 422
+    && $boss->call('admin/users/delete', ['user_id' => user_id('Dave')])['status'] === 200 && user_id('Dave') === 0);
+
+// --- Daily tidy-up
+$old = db_time(-400 * 86400);
+Db::run('UPDATE users SET created_at = ?, last_seen_at = ?, signup_ip = ?, last_ip = ? WHERE username = ?', [$old, $old, '192.0.2.1', '192.0.2.1', 'Carol']);
+Db::run("UPDATE messages SET created_at = ?", [$old]);
+Db::run("INSERT INTO admin_log (action, detail, created_at) VALUES ('x', 'recent enough', ?)", [$old]);
+Db::run("INSERT INTO posts (topic_id, body, hidden, hidden_at, created_at) VALUES (?, 'old and hidden', 1, ?, ?), (?, 'just hidden', 1, NULL, ?)", [$frankTopic, $old, $old, $frankTopic, $old]);
+App\Tidy::run();
+$carol = Db::row("SELECT signup_ip, last_ip FROM users WHERE username = 'Carol'");
+check('old IP addresses are forgotten', $carol['signup_ip'] === null && $carol['last_ip'] === null && Db::value("SELECT last_ip FROM users WHERE username = 'Mod1'") !== null);
+check('old closed messages are deleted, newer log kept', (int) Db::value('SELECT COUNT(*) FROM messages') === 0 && Db::value("SELECT id FROM admin_log WHERE detail = 'recent enough'"));
+check('only long-hidden posts are erased', !Db::value("SELECT id FROM posts WHERE body = 'old and hidden'") && Db::value("SELECT id FROM posts WHERE body = 'just hidden'"));
+
+// --- Every admin address refuses the wrong people
+$routes = (string) file_get_contents(__DIR__ . '/../../public_html/api/index.php');
+preg_match_all("/'(GET|POST) (admin\/[a-z\/]+)'/", $routes, $m, PREG_SET_ORDER);
+$adminOnly = ['admin/users/role', 'admin/users/delete', 'admin/messages', 'admin/messages/close', 'admin/checks', 'admin/checks/email', 'admin/forum/section', 'admin/forum/section/delete', 'admin/settings'];
+$member = join_site('Plain', 'plain@example.com', '198.51.100.79');
+$open = [];
+foreach ($m as [, $method, $path]) {
+    $body = $method === 'POST' ? [] : null;
+    if ($guest->call($path, $body)['status'] !== 401 || $member->call($path, $body)['status'] !== 403 || (in_array($path, $adminOnly, true) && $mod->call($path, $body)['status'] !== 403)) {
+        $open[] = "$method $path";
+    }
+}
+check('admin addresses are closed: ' . implode(', ', $open), count($m) > 20 && !$open);
 array_map('unlink', glob("$photoDir/*"));
 @rmdir($photoDir);
 
