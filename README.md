@@ -3,8 +3,9 @@
 A community website for the two villages: news, events, a business directory, a picture gallery and a forum.
 It has an HTML and JavaScript front end, a PHP API and a MySQL (MariaDB) database, with no framework or build step.
 
-**Built so far (steps 1 and 2 of 4):** accounts, an admin area with roles and bans, news, an events calendar, a
-business directory with claims, a blocked words filter, and dark mode. Still to come: the forum and picture gallery.
+**Built so far (steps 1 to 3 of 4):** accounts, an admin area with roles and bans, news, an events calendar, a
+business directory with claims, a forum, a picture gallery, reports, a blocked words filter, and dark mode. Still to
+come: final checks on the real hosting, a privacy notice and house rules.
 
 ## What is where
 
@@ -32,7 +33,10 @@ No SSH is needed.
    people: see `client_ip_key` in `app/config.example.php`. Check again once your own domain is in use.
 
 **Uploading a new version:** make a backup, upload both folders over the old ones, then open `/install.php` again. It
-updates the database if the new version needs it. `app/config.php` is not part of the download, so it is left alone.
+updates the database if the new version needs it. `app/config.php` and `app/storage` are not part of the download, so
+they are left alone.
+
+**Backups:** photos are files in `app/storage/photos`. Back up that folder as well as the database.
 
 **Changing the site's address:** edit `base_url` in `app/config.php` with the File Manager, and turn on **Force SSL**
 for the new domain. Links in emails use this address.
@@ -57,9 +61,18 @@ With SSH, `php app/bin/migrate.php` and `php app/bin/create-admin.php <username>
   [postcodes.io](https://postcodes.io), which is free, and remembered in the database. Only the postcode is sent.
 - A member who edits an approved event sends it back for approval.
 
+## How the forum, gallery and reports work
+
+- Forum posts appear straight away once they pass the blocked words filter. Anyone can read; members can post.
+- Photos from members wait for approval. Each one is shrunk and saved again as a JPEG, which removes hidden details
+  such as where it was taken.
+- Anyone, with or without an account, can report a forum post, photo, event or business. Reports go to **Admin**.
+- Hiding a post keeps it in the database, so staff can restore it. The same goes for posts that members delete.
+- When banning someone, staff can also hide everything that person has posted.
+
 ## Running it on your own computer
 
-You need PHP 8.3 or later with `pdo_mysql`, and MariaDB or MySQL. Make `app/config.php` with `base_url`
+You need PHP 8.3 or later with `pdo_mysql` and `gd`, and MariaDB or MySQL. Make `app/config.php` with `base_url`
 `http://localhost:8080` and mail transport `log` (emails are written to `app/storage/mail.log`), then:
 
 ```
