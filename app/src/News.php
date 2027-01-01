@@ -11,7 +11,7 @@ final class News
     public static function latest(int $limit, string $village = '', int $offset = 0): array
     {
         [$where, $params] = self::filter($village);
-        return Db::all("SELECT id, title, summary, village, published_at FROM news WHERE $where
+        return Db::all("SELECT id, title, summary, village, published_at, photo_id FROM news WHERE $where
             ORDER BY published_at DESC, id DESC LIMIT $limit OFFSET $offset", $params);
     }
 
@@ -35,7 +35,7 @@ final class News
     {
         $user = Auth::user();
         $staff = $user && Auth::isStaff($user);
-        $item = Db::row('SELECT n.*, u.username AS author FROM news n LEFT JOIN users u ON u.id = n.author_id WHERE n.id = ?', [(int) Request::query('id')]);
+        $item = Db::row('SELECT n.*, u.username AS author, p.title AS photo_alt, p.width AS photo_width, p.height AS photo_height FROM news n LEFT JOIN photos p ON p.id = n.photo_id LEFT JOIN users u ON u.id = n.author_id WHERE n.id = ?', [(int) Request::query('id')]);
         if (!$item || ($item['published_at'] === null && !$staff)) {
             throw new ApiError(404, 'We can\'t find that story.');
         }
@@ -59,6 +59,12 @@ final class News
         $village = Places::village(Request::text('village'));
         $publish = Request::bool('publish');
         WordFilter::check(['title' => $title, 'summary' => $summary, 'body' => $body]);
+        $alt = Request::text('photo_alt', 120);
+        $hasImage = Request::text('image', 12_000_000) !== '';
+        if ($hasImage && $alt === '') {
+            throw new ApiError(422, 'Describe the picture, for people who can\'t see it.', 'photo_alt');
+        }
+        WordFilter::check(['photo_alt' => $alt]);
         if ($id) {
             $old = Db::row('SELECT * FROM news WHERE id = ?', [$id]) ?? throw new ApiError(404, 'We can\'t find that story.');
             Db::run('UPDATE news SET title = ?, summary = ?, body = ?, village = ?, published_at = ?, updated_at = ? WHERE id = ?',
@@ -68,6 +74,16 @@ final class News
                 [$title, $summary, $body, $village, $publish ? db_time() : null, $user['id'], db_time(), db_time()]);
             $id = (int) Db::pdo()->lastInsertId();
         }
+        $photo = Db::value('SELECT photo_id FROM news WHERE id = ?', [$id]);
+        if ($hasImage) {
+            $new = Photos::forNews($user, $alt);
+            Db::run('UPDATE news SET photo_id = ? WHERE id = ?', [$new, $id]);
+        } elseif ($photo && $alt !== '') {
+            Db::run('UPDATE photos SET title = ? WHERE id = ?', [$alt, $photo]);
+        }
+        if ($photo && ($hasImage || Request::bool('remove_photo'))) {
+            Photos::remove((int) $photo);
+        }
         Admin::log($user, 'news', "$title (" . ($publish ? 'published' : 'draft') . ')');
         return ['id' => $id, 'message' => $publish ? 'Published.' : 'Saved as a draft. Only staff can see it.'];
     }
@@ -75,8 +91,9 @@ final class News
     public static function delete(): array
     {
         $user = Auth::require('moderator');
-        $item = Db::row('SELECT id, title FROM news WHERE id = ?', [Request::int('id')]) ?? throw new ApiError(404, 'That story has already been deleted.');
+        $item = Db::row('SELECT id, title, photo_id FROM news WHERE id = ?', [Request::int('id')]) ?? throw new ApiError(404, 'That story has already been deleted.');
         Db::run('DELETE FROM news WHERE id = ?', [$item['id']]);
+        $item['photo_id'] && Photos::remove($item['photo_id']);
         Admin::log($user, 'delete', "news story {$item['title']}");
         return ['message' => 'Story deleted.'];
     }

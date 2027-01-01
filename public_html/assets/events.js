@@ -1,6 +1,6 @@
 // The events calendar, and a single event when the address has an id.
 import { api, el } from './site.js';
-import { $, empty, eventDate, eventTime, eventWhen, paragraphs, problem, query, setTitle, statusTag, villages } from './content.js';
+import { $, empty, eventDate, eventTime, eventWhen, paragraphs, problem, query, reportButton, setTitle, statusTag, villages } from './content.js';
 import { eventRow } from './event-row.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -59,7 +59,8 @@ async function one(id) {
       ...(next.length > 1 ? row('Then', next.slice(1).map((d) => eventDate(d.starts_at)).join('; ')) : []),
       ...row('Where', `${item.venue}${item.village === 'both' ? '' : ', ' + villages[item.village]}`)),
     ...paragraphs(item.description),
-    canEdit ? el('p', {}, el('a', { href: `/event-edit.html?id=${item.id}`, className: 'button plain' }, 'Edit this event')) : '');
+    canEdit ? el('p', {}, el('a', { href: `/event-edit.html?id=${item.id}`, className: 'button plain' }, 'Edit this event')) : '',
+    item.status === 'approved' ? el('p', {}, reportButton('event', item.id)) : '');
 }
 
 try {

@@ -20,6 +20,10 @@
         <label>Headline <input name="title" id="title" maxlength="120" required></label>
         <label>Summary <small>One or two sentences, shown in lists.</small> <input name="summary" id="summary" maxlength="300" required></label>
         <label>Story <small>Leave an empty line between paragraphs. Web addresses become links.</small> <textarea name="body" id="body" rows="14" maxlength="20000" required></textarea></label>
+        <label>Picture <small>You don't need one. It is shown above the story.</small> <input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>
+        <div class="preview" id="preview"></div>
+        <label>What the picture shows <small>Read out to people who can't see it.</small> <input name="photo_alt" id="photo_alt" maxlength="120"></label>
+        <label class="check" id="remove" hidden><input type="checkbox" name="remove_photo" id="remove_photo"> Remove the picture</label>
         <label>Village <select name="village" id="village">
               <option value="both">Both villages</option>
               <option value="cheslyn_hay">Cheslyn Hay</option>
