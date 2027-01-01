@@ -1,6 +1,6 @@
 // The admin area. The API checks permissions itself; hiding things here is only for tidiness.
 import { api, el, handleForm, notice, site } from './site.js';
-import { eventDate, eventWhen, postedOn, villages } from './content.js';
+import { eventDate, eventWhen, photoUrl, postedAt, postedOn, villages } from './content.js';
 
 const $ = (id) => document.getElementById(id);
 const when = (utc) => utc ? new Date(utc.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
@@ -23,12 +23,12 @@ async function run(task) {
 
 async function loadOverview() {
   const data = await api('admin/overview');
-  $('figures').replaceChildren(...[['Members', data.members], ['Joined this week', data.new_this_week], ['Waiting to confirm email', data.unconfirmed], ['Active bans', data.bans], ['Waiting for approval', data.waiting]]
+  $('figures').replaceChildren(...[['Members', data.members], ['Joined this week', data.new_this_week], ['Waiting to confirm email', data.unconfirmed], ['Active bans', data.bans], ['Waiting for approval', data.waiting], ['Open reports', data.reports]]
     .map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, String(value)))));
   $('my-ip').textContent = data.your_ip;
   const actions = { ban: 'Banned', unban: 'Removed ban on', role: 'Changed role of', settings: '',
     approve: 'Approved', reject: 'Turned down', news: 'Saved news story', event: 'Saved event', business: 'Saved listing',
-    undo: 'Undid an edit to', release: 'Removed the owner of', delete: 'Deleted', word: 'Blocked words:' };
+    undo: 'Undid an edit to', release: 'Removed the owner of', delete: 'Deleted', hide: 'Hid', restore: 'Restored', topic: 'Changed topic', section: 'Forum section', photo: 'Saved photo', keep: 'Kept after a report:', word: 'Blocked words:' };
   $('log').replaceChildren(...data.log.map((entry) => el('tr', {},
     cell('When', when(entry.created_at)),
     cell('Who', entry.username ?? 'Deleted account'),
@@ -126,16 +126,60 @@ async function loadApprovals() {
     ...group('New businesses', data.businesses.map((b) => item('business', b, b.name, b.username ?? 'them',
       el('p', { className: 'hint' }, `${b.category}. ${[b.address, b.town, b.postcode].filter(Boolean).join(', ')}, ${Number(b.miles)} miles away. From ${b.username ?? 'a deleted account'}.`),
       b.description, [b.phone, b.email, b.website].filter(Boolean).join(', ')))),
+    ...group('Photos', data.photos.map((p) => item('photo', p, p.title, p.username ?? 'them',
+      el('a', { href: `/gallery.html?id=${p.id}` }, el('img', { src: photoUrl(p.id, true), alt: p.title })),
+      el('p', { className: 'hint' }, `${p.year ? `Taken in ${p.year}. ` : ''}From ${p.username ?? 'a deleted account'}.`), p.description))),
     ...group('Events', data.events.map((e) => item('event', e, e.title, e.username ?? 'them',
       el('p', { className: 'hint' }, `${eventWhen(e)}${e.repeats === 'no' ? '' : `, ${repeats[e.repeats]} until ${eventDate(e.repeat_until + ' 00:00:00')}`}. ${e.venue}. From ${e.username ?? 'a deleted account'}.`),
       e.description))),
   ];
   $('queue').replaceChildren(...(all.length ? all : [el('p', {}, 'Nothing is waiting.')]));
-  setWaiting(data.claims.length + data.businesses.length + data.events.length);
+  setCount('approvals', 'Approvals', data.claims.length + data.businesses.length + data.events.length + data.photos.length);
 }
 
-function setWaiting(count) {
-  tabs.find((tab) => tab.dataset.tab === 'approvals').textContent = count ? `Approvals (${count})` : 'Approvals';
+function setCount(name, label, count) {
+  tabs.find((tab) => tab.dataset.tab === name).textContent = count ? `${label} (${count})` : label;
+}
+
+async function loadReports() {
+  const { reports } = await api('admin/reports');
+  const kinds = { post: 'Forum post', photo: 'Photo', event: 'Event', business: 'Business' };
+  const link = (r) => ({ post: `/forum.html?topic=${r.topic_id}`, photo: `/gallery.html?id=${r.id}`, event: `/events.html?id=${r.id}`, business: `/businesses.html?id=${r.id}` })[r.type];
+  const decide = (r, hide) => run(async () => {
+    const reply = await api('admin/reports', { type: r.type, id: r.id, hide });
+    await loadReports();
+    return reply;
+  });
+  $('reports').replaceChildren(...(reports.length ? reports.map((r) => el('article', { className: 'queue' },
+    el('h3', {}, el('a', { href: link(r) }, r.title)),
+    el('p', { className: 'hint' }, `${kinds[r.type]} by ${r.author ?? 'nobody in particular'}${r.hidden ? '. Already hidden' : ''}.`),
+    r.type === 'photo' ? el('img', { src: photoUrl(r.id, true), alt: r.title }) : '',
+    r.text ? el('blockquote', { className: 'written' }, r.text) : '',
+    ...r.reasons.map((reason) => el('p', { className: 'written' }, el('strong', {}, `${reason.username ?? 'A visitor'}: `), reason.reason, el('span', { className: 'hint' }, ` ${postedAt(reason.created_at)}`))),
+    el('div', { className: 'row-actions' },
+      el('button', { type: 'button', onclick: () => decide(r, true) }, 'Hide it'),
+      el('button', { type: 'button', className: 'plain', onclick: () => decide(r, false) }, 'Keep it and close'),
+      r.author ? el('a', { className: 'button plain', href: '/admin.html?q=' + encodeURIComponent(r.author) + '#people' }, `Find ${r.author}`) : ''))) : [el('p', {}, 'No open reports.')]));
+  setCount('reports', 'Reports', reports.length);
+}
+
+async function loadForum() {
+  const { categories } = await api('forum');
+  const row = (section) => {
+    const form = el('form', { className: 'queue' }, el('div', { className: 'bar' },
+      el('label', {}, 'Name ', el('input', { name: 'name', value: section?.name ?? '', maxLength: 60, required: true })),
+      el('label', {}, 'Description ', el('input', { name: 'description', value: section?.description ?? '', maxLength: 200 })),
+      el('label', { className: 'narrow' }, 'Order ', el('input', { name: 'position', type: 'number', min: 1, max: 999, value: section ? section.position : '' })),
+      el('button', { type: 'submit' }, section ? 'Save' : 'Add section'),
+      section && !section.topics ? el('button', { type: 'button', className: 'plain', onclick: () => run(async () => {
+        const reply = await api('admin/forum/section/delete', { id: section.id });
+        await loadForum();
+        return reply;
+      }) }, 'Delete') : ''));
+    handleForm(form, 'admin/forum/section', (reply) => { message(reply.message, 'good'); run(loadForum); }, () => ({ id: section?.id ?? 0 }));
+    return form;
+  };
+  $('forum-sections').replaceChildren(...categories.map(row), el('h3', {}, 'Add a section'), row(null));
 }
 
 async function loadNews() {
@@ -155,7 +199,7 @@ async function loadWords() {
   }) }, word.inside ? `${word.word} (anywhere)` : word.word)));
 }
 
-const loaders = { approvals: loadApprovals, news: loadNews, words: loadWords, overview: loadOverview, people: loadUsers, bans: loadBans, settings: loadSettings };
+const loaders = { approvals: loadApprovals, reports: loadReports, forum: loadForum, news: loadNews, words: loadWords, overview: loadOverview, people: loadUsers, bans: loadBans, settings: loadSettings };
 const tabs = [...document.querySelectorAll('[role=tab]')];
 
 function show(name) {
@@ -202,9 +246,13 @@ if (!user || user.role === 'member') {
   location.replace(user ? '/' : '/login.html');
 } else {
   me = user;
-  tabs.find((tab) => tab.dataset.tab === 'settings').hidden = me.role !== 'admin';
+  const adminOnly = ['settings', 'forum'];
+  for (const tab of tabs) tab.hidden = adminOnly.includes(tab.dataset.tab) && me.role !== 'admin';
+  $('q').value = new URLSearchParams(location.search).get('q') ?? '';
   $('admin').hidden = false;
-  setWaiting((await site).waiting);
+  const { waiting, reports } = await site;
+  setCount('approvals', 'Approvals', waiting);
+  setCount('reports', 'Reports', reports);
   const start = location.hash.slice(1);
-  show(start in loaders && (start !== 'settings' || me.role === 'admin') ? start : (await site).waiting ? 'approvals' : 'overview');
+  show(start in loaders && (!adminOnly.includes(start) || me.role === 'admin') ? start : reports ? 'reports' : waiting ? 'approvals' : 'overview');
 }

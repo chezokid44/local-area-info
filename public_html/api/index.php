@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Every /api/... address comes here. The code itself lives in /app, outside the public folder.
 require __DIR__ . '/../../app/bootstrap.php';
 
-use App\{Account, Admin, ApiError, Approvals, Businesses, Events, News, Request};
+use App\{Account, Admin, ApiError, Approvals, Businesses, Events, Forum, News, Photos, Reports, Request};
 
 $routes = [
     'GET site' => [Account::class, 'site'],
@@ -30,6 +30,20 @@ $routes = [
     'POST businesses' => [Businesses::class, 'save'],
     'POST businesses/claim' => [Businesses::class, 'claim'],
     'POST businesses/delete' => [Businesses::class, 'delete'],
+    'GET forum' => [Forum::class, 'categories'],
+    'GET forum/topics' => [Forum::class, 'topics'],
+    'GET forum/topic' => [Forum::class, 'topic'],
+    'POST forum/topics' => [Forum::class, 'create'],
+    'POST forum/posts' => [Forum::class, 'reply'],
+    'POST forum/posts/edit' => [Forum::class, 'edit'],
+    'POST forum/posts/delete' => [Forum::class, 'delete'],
+    'GET photos' => [Photos::class, 'index'],
+    'GET photos/item' => [Photos::class, 'item'],
+    'GET photos/file' => [Photos::class, 'file'],
+    'GET photos/mine' => [Photos::class, 'mine'],
+    'POST photos' => [Photos::class, 'save'],
+    'POST photos/delete' => [Photos::class, 'delete'],
+    'POST reports' => [Reports::class, 'create'],
     'GET admin/overview' => [Admin::class, 'overview'],
     'GET admin/users' => [Admin::class, 'users'],
     'POST admin/users/role' => [Admin::class, 'setRole'],
@@ -48,6 +62,12 @@ $routes = [
     'GET admin/businesses/history' => [Businesses::class, 'history'],
     'POST admin/businesses/undo' => [Businesses::class, 'undo'],
     'POST admin/businesses/release' => [Businesses::class, 'release'],
+    'POST admin/forum/post' => [Forum::class, 'moderate'],
+    'POST admin/forum/topic' => [Forum::class, 'manage'],
+    'POST admin/forum/section' => [Forum::class, 'saveCategory'],
+    'POST admin/forum/section/delete' => [Forum::class, 'deleteCategory'],
+    'GET admin/reports' => [Reports::class, 'index'],
+    'POST admin/reports' => [Reports::class, 'resolve'],
     'POST admin/settings' => [Admin::class, 'saveSettings'],
 ];
 

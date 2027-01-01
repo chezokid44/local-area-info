@@ -1,6 +1,6 @@
 // The news list, and a single story when the address has an id.
 import { api, el } from './site.js';
-import { $, empty, pager, paragraphs, postedOn, problem, query, setTitle, villages } from './content.js';
+import { $, empty, pager, paragraphs, photoUrl, postedOn, problem, query, setTitle, villages } from './content.js';
 import { storyCard } from './story-card.js';
 
 async function load(page = 1) {
@@ -21,6 +21,7 @@ async function story(id) {
       ? `${postedOn(item.published_at)}${item.author ? ' by ' + item.author : ''}. ${item.village === 'both' ? 'Cheslyn Hay and Great Wyrley' : villages[item.village]}.`
       : 'Draft. Only staff can see this.'),
     el('p', { className: 'summary' }, item.summary),
+    item.photo_id ? el('img', { className: 'lead-photo', src: photoUrl(item.photo_id), alt: item.photo_alt, width: item.photo_width, height: item.photo_height }) : '',
     ...paragraphs(item.body),
     canEdit ? el('p', {}, el('a', { href: `/news-edit.html?id=${item.id}`, className: 'button plain' }, 'Edit this story')) : '');
 }

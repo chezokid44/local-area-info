@@ -243,6 +243,8 @@ final class Account
         return [
             'news' => News::latest(3),
             'events' => Events::upcoming(5),
+            'topics' => Forum::latest(5),
+            'photos' => Photos::latest(6),
             'businesses' => (int) Db::value("SELECT COUNT(*) FROM businesses WHERE status = 'approved'"),
         ];
     }
@@ -258,6 +260,7 @@ final class Account
             'registration_open' => Settings::get('registration_open') === '1',
             'radius_miles' => Businesses::radius(),
             'waiting' => $user && Auth::isStaff($user) ? Approvals::count() : 0,
+            'reports' => $user && Auth::isStaff($user) ? Reports::count() : 0,
             'user' => $user ? self::publicUser($user) : null,
         ];
     }

@@ -20,9 +20,11 @@
         <div class="tabs" role="tablist" aria-label="Admin sections">
           <button type="button" role="tab" data-tab="overview" aria-controls="tab-overview">Overview</button>
           <button type="button" role="tab" data-tab="approvals" aria-controls="tab-approvals">Approvals</button>
+          <button type="button" role="tab" data-tab="reports" aria-controls="tab-reports">Reports</button>
           <button type="button" role="tab" data-tab="news" aria-controls="tab-news">News</button>
           <button type="button" role="tab" data-tab="people" aria-controls="tab-people">People</button>
           <button type="button" role="tab" data-tab="bans" aria-controls="tab-bans">Bans</button>
+          <button type="button" role="tab" data-tab="forum" aria-controls="tab-forum">Forum</button>
           <button type="button" role="tab" data-tab="words" aria-controls="tab-words">Blocked words</button>
           <button type="button" role="tab" data-tab="settings" aria-controls="tab-settings">Settings</button>
         </div>
@@ -38,6 +40,10 @@
 
         <section class="stack" id="tab-approvals" role="tabpanel" aria-label="Approvals" hidden>
           <div id="queue"></div>
+        </section>
+
+        <section class="stack" id="tab-reports" role="tabpanel" aria-label="Reports" hidden>
+          <div id="reports"></div>
         </section>
 
         <section class="stack" id="tab-news" role="tabpanel" aria-label="News" hidden>
@@ -86,6 +92,12 @@
           <table class="cards"><thead><tr><th>Banned</th><th>Reason</th><th>Ends</th><th>Added by</th><th>Actions</th></tr></thead><tbody id="bans"></tbody></table>
         </section>
 
+        <section class="stack" id="tab-forum" role="tabpanel" aria-label="Forum" hidden>
+          <h2>Forum sections</h2>
+          <p class="hint">Sections are shown in number order. A section can be deleted once it has no topics.</p>
+          <div id="forum-sections"></div>
+        </section>
+
         <section class="stack" id="tab-words" role="tabpanel" aria-label="Blocked words" hidden>
           <p>Posts, listings, events and usernames that include these words are refused. Common tricks are caught too, such as sh1t or f.u.c.k.</p>
           <form id="add-word">
@@ -118,6 +130,7 @@
       <form id="ban-user">
         <p>This bans their username and email address, and logs them out straight away.</p>
         <label class="check"><input type="checkbox" name="include_ip" id="include_ip"> <span>Also ban their IP address (<span id="ban-ip"></span>)</span></label>
+        <label class="check"><input type="checkbox" name="hide_posts" id="hide_posts"> <span>Also hide all their posts, photos and events</span></label>
         <label>Reason, for staff only <input name="reason" id="ban-user-reason" maxlength="255"></label>
         <label>How long <select name="days" id="ban-user-days">
                 <option value="0">Permanently</option>

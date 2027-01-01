@@ -13,12 +13,13 @@ if (!str_ends_with(config('db')['name'], '_test') || config('mail')['transport']
     || config('postcode_api') !== 'http://127.0.0.1:8098') {
     exit("This is not a test config. Stopping so no real data is lost.\n");
 }
-foreach (['news', 'events', 'business_changes', 'business_claims', 'businesses', 'postcodes', 'sessions', 'email_tokens', 'bans', 'rate_hits', 'admin_log', 'users'] as $table) {
+foreach (['reports', 'posts', 'topics', 'news', 'photos', 'events', 'business_changes', 'business_claims', 'businesses', 'postcodes', 'sessions', 'email_tokens', 'bans', 'rate_hits', 'admin_log', 'users'] as $table) {
     Db::run("DELETE FROM $table");
 }
 $mailLog = __DIR__ . '/../storage/mail.log';
 @unlink($mailLog);
 
+putenv('APP_PHOTOS=' . ($photoDir = sys_get_temp_dir() . '/site-test-photos-' . getmypid()));
 $port = 8099;
 $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', __DIR__ . '/../../public_html'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
 $stub = proc_open([PHP_BINARY, '-S', '127.0.0.1:8098', __DIR__ . '/postcode_stub.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes2);
@@ -311,6 +312,89 @@ $mod->call('events', ['title' => 'Weekly walk', 'repeats' => 'weekly', 'repeat_u
 check('home page lists a repeating event once', array_column($guest->call('home')['events'], 'title') === ['Weekly walk']);
 check('blocked words can be changed', $mod->call('admin/words', ['word' => 'Wibble'])['status'] === 200 && $a->call('events', ['title' => 'Wibble night'] + $event)['field'] === 'title');
 Db::run("DELETE FROM blocked_words WHERE word = 'wibble'");
+
+// --- Forum
+$section = (int) Db::value('SELECT MIN(id) FROM forum_categories');
+$post = ['category_id' => $section, 'title' => 'Lost cat', 'body' => 'Tabby, answers to Tom'];
+check('guest cannot post', $guest->call('forum/topics', $post)['status'] === 401);
+$topic = $a->call('forum/topics', $post)['id'];
+check('topic is live at once', $guest->call("forum/topics?category=$section")['topics'][0]['title'] === 'Lost cat' && $guest->call('home')['topics'][0]['id'] === $topic);
+check('swearing refused in the forum', $a->call('forum/topics', ['body' => 'what the f.u.c.k'] + $post)['field'] === 'body' && $dave->call('forum/posts', ['topic_id' => $topic, 'body' => 'shit'])['field'] === 'body');
+check('reply works', $dave->call('forum/posts', ['topic_id' => $topic, 'body' => 'Seen on Station Street'])['status'] === 200 && $guest->call("forum/topics?category=$section")['topics'][0]['replies'] === 1);
+$posts = $dave->call("forum/topic?id=$topic")['posts'];
+check('only your own posts can be edited', !$posts[0]['can_edit'] && $posts[1]['can_edit'] && $dave->call('forum/posts/edit', ['id' => $posts[0]['id'], 'body' => 'x'])['status'] === 403);
+check('edit works and is marked', $dave->call('forum/posts/edit', ['id' => $posts[1]['id'], 'body' => 'Seen on Walsall Road'])['status'] === 200 && $guest->call("forum/topic?id=$topic")['posts'][1]['edited_at'] !== null);
+check('search finds replies', $guest->call('forum/topics?q=walsall+road')['total'] === 1);
+check('member cannot moderate', $dave->call('admin/forum/post', ['id' => $posts[0]['id'], 'hidden' => true])['status'] === 403 && $dave->call('admin/forum/topic', ['id' => $topic])['status'] === 403);
+$mod->call('admin/forum/post', ['id' => $posts[1]['id'], 'hidden' => true]);
+$seen = $guest->call("forum/topic?id=$topic");
+check('hidden post text is not sent out', $seen['posts'][1]['body'] === '' && $seen['topic']['replies'] === 0 && $guest->call('forum/topics?q=walsall+road')['total'] === 0);
+check('staff can still read it', $mod->call("forum/topic?id=$topic")['posts'][1]['body'] !== '');
+check('author cannot undo that', $dave->call('forum/posts/edit', ['id' => $posts[1]['id'], 'body' => 'x'])['status'] === 403);
+$mod->call('admin/forum/topic', ['id' => $topic, 'category_id' => $section, 'locked' => true]);
+check('closed topic refuses replies', $dave->call('forum/posts', ['topic_id' => $topic, 'body' => 'hi'])['status'] === 403);
+$mod->call('admin/forum/post', ['id' => $posts[0]['id'], 'hidden' => true]);
+check('hiding the first post hides the topic', $guest->call("forum/topic?id=$topic")['status'] === 404 && $guest->call('forum/topics')['total'] === 0);
+$own2 = $dave->call('forum/topics', ['title' => 'Oops'] + $post)['id'];
+$first = $dave->call("forum/topic?id=$own2")['posts'][0]['id'];
+check('deleting a lone first post removes the topic', $dave->call('forum/posts/delete', ['id' => $first])['topic_gone'] === true && $guest->call("forum/topic?id=$own2")['status'] === 404);
+$dave->call('forum/topics', $post);
+$dave->call('forum/topics', $post);
+$dave->call('forum/topics', $post);
+$dave->call('forum/topics', $post);
+check('flooding is stopped', $dave->call('forum/topics', $post)['status'] === 429);
+check('section with topics cannot be deleted', $boss->call('admin/forum/section/delete', ['id' => $section])['status'] === 422 && $mod->call('admin/forum/section', ['name' => 'x'])['status'] === 403);
+
+// --- Photos
+$make = function (int $w, int $h, string $type = 'jpeg'): string {
+    $image = imagecreatetruecolor($w, $h);
+    imagefill($image, 0, 0, imagecolorallocate($image, 40, 120, 90));
+    ob_start();
+    $type === 'gif' ? imagegif($image) : imagejpeg($image);
+    return ob_get_clean();
+};
+$send = fn (string $raw): string => 'data:image/jpeg;base64,' . base64_encode($raw);
+// A JPEG with a comment, standing in for hidden details such as a location.
+$tagged = substr($make(2000, 1000), 0, 2) . "\xFF\xFE\x00\x0FSECRET-PLACE!" . substr($make(2000, 1000), 2);
+$photo = ['title' => 'The old pit', 'description' => '', 'village' => 'both', 'year' => '1962', 'permission' => true, 'image' => $send($tagged)];
+check('guest cannot upload', $guest->call('photos', $photo)['status'] === 401);
+check('permission must be ticked', $a->call('photos', ['permission' => false] + $photo)['field'] === 'permission');
+check('not a picture refused', $a->call('photos', ['image' => $send('<?php echo 1;')] + $photo)['field'] === 'image');
+check('gif and tiny pictures refused', $a->call('photos', ['image' => $send($make(300, 300, 'gif'))] + $photo)['field'] === 'image' && $a->call('photos', ['image' => $send($make(50, 50))] + $photo)['field'] === 'image');
+$pic = $a->call('photos', $photo)['id'];
+$fetch = function (Visitor $v, string $path) use ($port): array {
+    $ch = curl_init("http://127.0.0.1:$port/api/$path");
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ["X-Test-IP: $v->ip", "Cookie: session=$v->cookie"]]);
+    return [(string) curl_exec($ch), curl_getinfo($ch, CURLINFO_RESPONSE_CODE), (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE)];
+};
+check('waiting photo is private', $guest->call('photos')['total'] === 0 && $fetch($guest, "photos/file?id=$pic")[1] === 404 && $fetch($dave, "photos/file?id=$pic")[1] === 404 && $fetch($mod, "photos/file?id=$pic")[1] === 200);
+$mod->call('admin/approvals', ['type' => 'photo', 'id' => $pic, 'approve' => true]);
+[$raw, $code, $type] = $fetch($guest, "photos/file?id=$pic");
+check('approved photo is public, resized and a JPEG', $code === 200 && $type === 'image/jpeg' && getimagesizefromstring($raw)[0] === 1600 && $guest->call('home')['photos'][0]['id'] === $pic);
+check('hidden details are stripped', str_contains($tagged, 'SECRET-PLACE') && !str_contains($raw, 'SECRET-PLACE'));
+check('small version', getimagesizefromstring($fetch($guest, "photos/file?id=$pic&size=small")[0])[0] === 480);
+check('stranger cannot change a photo', $dave->call('photos', ['id' => $pic] + $photo)['status'] === 403 && $dave->call('photos/delete', ['id' => $pic])['status'] === 403);
+check('file name is not given out', !isset($guest->call("photos/item?id=$pic")['item']['file']));
+$withPhoto = $mod->call('admin/news', ['publish' => true, 'image' => $send($make(800, 600)), 'photo_alt' => 'Green field'] + $story)['id'];
+$item = $guest->call("news/item?id=$withPhoto")['item'];
+check('news story with a picture', $item['photo_alt'] === 'Green field' && $fetch($guest, "photos/file?id={$item['photo_id']}")[1] === 200 && $guest->call('photos')['total'] === 1);
+check('news picture needs a description', $mod->call('admin/news', ['image' => $send($make(800, 600))] + $story)['field'] === 'photo_alt');
+$mod->call('admin/news', ['id' => $withPhoto, 'publish' => true, 'remove_photo' => true] + $story);
+check('news picture can be removed', $guest->call("news/item?id=$withPhoto")['item']['photo_id'] === null && count(glob("$photoDir/*.jpg")) === 2);
+
+// --- Reports
+check('guest can report', $guest->call('reports', ['type' => 'photo', 'id' => $pic, 'reason' => 'My house'])['status'] === 200);
+$dave->call('reports', ['type' => 'photo', 'id' => $pic, 'reason' => 'Blurry']);
+check('unknown report refused', $guest->call('reports', ['type' => 'user', 'id' => 1, 'reason' => 'x'])['status'] === 422 && $guest->call('reports', ['type' => 'post', 'id' => 99999, 'reason' => 'x'])['status'] === 404);
+check('member cannot read reports', $dave->call('admin/reports')['status'] === 403);
+$list = $mod->call('admin/reports')['reports'];
+check('reports are grouped', count($list) === 1 && count($list[0]['reasons']) === 2 && $list[0]['author'] === 'Alice' && $mod->call('site')['reports'] === 1);
+$mod->call('admin/reports', ['type' => 'photo', 'id' => $pic, 'hide' => true]);
+check('hiding from a report works', $fetch($guest, "photos/file?id=$pic")[1] === 404 && $mod->call('admin/reports')['reports'] === []);
+check('ban can hide everything they posted', $guest->call('forum/topics')['total'] === 4
+    && $mod->call('admin/users/ban', ['user_id' => user_id('Dave'), 'hide_posts' => true])['status'] === 200 && $guest->call('forum/topics')['total'] === 0);
+array_map('unlink', glob("$photoDir/*"));
+@rmdir($photoDir);
 
 echo "$passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

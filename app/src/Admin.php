@@ -23,6 +23,7 @@ final class Admin
             'new_this_week' => (int) Db::value('SELECT COUNT(*) FROM users WHERE email_verified_at IS NOT NULL AND created_at > ?', [db_time(-7 * 86400)]),
             'bans' => (int) Db::value('SELECT COUNT(*) FROM bans WHERE expires_at IS NULL OR expires_at > ?', [db_time()]),
             'waiting' => Approvals::count(),
+            'reports' => Reports::count(),
             'your_ip' => Request::ip(),
             'log' => Db::all('SELECT l.id, l.action, l.detail, l.created_at, u.username FROM admin_log l
                 LEFT JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 20'),
@@ -107,6 +108,13 @@ final class Admin
             $bans[] = ['ip', Bans::normalise('ip', $ip)];
         }
         self::saveBans($actor, $bans);
+        if (Request::bool('hide_posts')) {
+            Forum::hideAllBy($user['id']);
+            foreach (['photos', 'events'] as $table) {
+                Db::run("UPDATE $table SET status = 'rejected' WHERE user_id = ?", [$user['id']]);
+            }
+            self::log($actor, 'hide', "everything posted by {$user['username']}");
+        }
         return ['message' => "{$user['username']} has been banned."];
     }
 

@@ -99,7 +99,7 @@ function database_problem(PDOException $e): string
     };
 }
 
-$missing = array_filter(['pdo_mysql', 'mbstring', 'curl'], fn (string $name): bool => !extension_loaded($name));
+$missing = array_filter(['pdo_mysql', 'mbstring', 'curl', 'gd'], fn (string $name): bool => !extension_loaded($name));
 if ($missing) {
     page('One thing to fix first', '<p class="notice bad">PHP is missing something this site needs: ' . h(implode(', ', $missing)) . '. Turn it on in your hosting control panel, then reload this page.</p>');
 }

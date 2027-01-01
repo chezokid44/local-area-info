@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Picture gallery | Cheslyn Hay &amp; Great Wyrley</title>
+  <meta name="description" content="Photos of Cheslyn Hay and Great Wyrley, old and new.">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/gallery.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band" id="view" hidden><div class="wrap">
+      <div class="head">
+        <h1>Picture gallery</h1>
+        <div class="bar">
+          <label>Show <select id="village">
+              <option value="">Both villages</option>
+              <option value="cheslyn_hay">Cheslyn Hay</option>
+              <option value="great_wyrley">Great Wyrley</option>
+          </select></label>
+          <label>Age <select id="age">
+              <option value="">Old and new</option>
+              <option value="old">Over 20 years old</option>
+          </select></label>
+          <a class="button" href="/photo-edit.html">Share a photo</a>
+        </div>
+      </div>
+      <div class="tiles" id="list"></div>
+      <div class="pager" id="pager"></div>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

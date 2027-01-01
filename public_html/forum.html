@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Forum | Cheslyn Hay &amp; Great Wyrley</title>
+  <meta name="description" content="Talk to people in Cheslyn Hay and Great Wyrley.">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/forum.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band" id="view" hidden><div class="wrap" id="box">
+      <p id="back" hidden><a href="/forum.html">All sections</a></p>
+      <div class="head">
+        <div class="stack">
+          <h1 id="title">Village forum</h1>
+          <p id="intro">Ask, share and chat. Please be kind, and report anything that isn't.</p>
+        </div>
+        <a class="button" id="new" href="/forum-new.html">Start a topic</a>
+      </div>
+      <form class="bar find" action="/forum.html"><label>Search the forum <input type="search" name="q" id="q" maxlength="100"></label><button type="submit" class="plain">Search</button></form>
+      <div class="sections" id="sections"></div>
+      <h2 id="latest-title">Latest topics</h2>
+      <div id="latest"></div>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

@@ -49,11 +49,12 @@ const pages = {
     const user = await needLogin();
     for (const key of ['username', 'email']) document.getElementById('my-' + key).textContent = user[key];
     handleForm(form, 'password', () => form.reset());
-    const [{ events }, { businesses, claims }] = await Promise.all([api('events/mine'), api('businesses/mine')]);
+    const [{ events }, { businesses, claims }, { photos }] = await Promise.all([api('events/mine'), api('businesses/mine'), api('photos/mine')]);
     const fill = (id, rows, empty) => document.getElementById(id).replaceChildren(...(rows.length ? rows : [el('li', { className: 'hint' }, empty)]));
     fill('my-events', events.map((event) => el('li', {},
       el('a', { href: `/events.html?id=${event.id}` }, event.title), ' ', statusTag(event.status),
       el('span', { className: 'hint' }, eventDate(event.starts_at) + (event.repeats === 'no' ? '' : ', repeats')))), 'You have not added any events.');
+    fill('my-photos', photos.map((photo) => el('li', {}, el('a', { href: `/gallery.html?id=${photo.id}` }, photo.title), ' ', statusTag(photo.status))), 'You have not shared any photos.');
     fill('my-businesses', [
       ...businesses.map((business) => el('li', {}, el('a', { href: `/businesses.html?id=${business.id}` }, business.name), ' ', statusTag(business.status), el('span', { className: 'hint' }, business.town))),
       ...claims.map((claim) => el('li', {}, el('a', { href: `/businesses.html?id=${claim.id}` }, claim.name), ' ',

@@ -9,7 +9,7 @@ final class Approvals
     public static function count(): int
     {
         return (int) Db::value("SELECT (SELECT COUNT(*) FROM events WHERE status = 'pending')
-            + (SELECT COUNT(*) FROM businesses WHERE status = 'pending') + (SELECT COUNT(*) FROM business_claims WHERE status = 'pending')");
+            + (SELECT COUNT(*) FROM businesses WHERE status = 'pending') + (SELECT COUNT(*) FROM business_claims WHERE status = 'pending') + (SELECT COUNT(*) FROM photos WHERE status = 'pending')");
     }
 
     public static function index(): array
@@ -20,6 +20,7 @@ final class Approvals
                 FROM events e LEFT JOIN users u ON u.id = e.user_id WHERE e.status = 'pending' ORDER BY e.id LIMIT 100"),
             'businesses' => Db::all("SELECT b.id, b.name, b.category, b.description, b.address, b.town, b.postcode, b.miles, b.phone, b.email, b.website, u.username
                 FROM businesses b LEFT JOIN users u ON u.id = b.owner_id WHERE b.status = 'pending' ORDER BY b.id LIMIT 100"),
+            'photos' => Db::all("SELECT p.id, p.title, p.description, p.year, u.username FROM photos p LEFT JOIN users u ON u.id = p.user_id WHERE p.status = 'pending' ORDER BY p.id LIMIT 100"),
             'claims' => Db::all("SELECT c.id, c.proof, b.id AS business_id, b.name, b.phone, b.email AS business_email, b.website, u.username, u.email
                 FROM business_claims c JOIN businesses b ON b.id = c.business_id JOIN users u ON u.id = c.user_id WHERE c.status = 'pending' ORDER BY c.id LIMIT 100"),
         ];
@@ -37,14 +38,17 @@ final class Approvals
             $item = self::decideClaim($id, $yes);
             $what = "Your claim on {$item['name']}";
             $page = "/businesses.html?id={$item['business_id']}";
-        } elseif ($type === 'event' || $type === 'business') {
-            [$table, $name, $person, $page] = $type === 'event'
-                ? ['events', 'title', 'user_id', "/events.html?id=$id"] : ['businesses', 'name', 'owner_id', "/businesses.html?id=$id"];
+        } elseif (in_array($type, ['event', 'business', 'photo'], true)) {
+            [$table, $name, $person, $page, $yours] = match ($type) {
+                'event' => ['events', 'title', 'user_id', "/events.html?id=$id", 'Your event '],
+                'business' => ['businesses', 'name', 'owner_id', "/businesses.html?id=$id", 'Your listing for '],
+                'photo' => ['photos', 'title', 'user_id', "/gallery.html?id=$id", 'Your photo '],
+            };
             $item = Db::row("SELECT t.$name AS name, u.email, u.username FROM $table t LEFT JOIN users u ON u.id = t.$person WHERE t.id = ?", [$id]);
             if (!$item || Db::run("UPDATE $table SET status = ? WHERE id = ? AND status = 'pending'", [$status, $id])->rowCount() !== 1) {
                 throw new ApiError(409, 'Someone has already dealt with this one.');
             }
-            $what = ($type === 'event' ? 'Your event ' : 'Your listing for ') . $item['name'];
+            $what = $yours . $item['name'];
         } else {
             throw new ApiError(422, 'Choose what to approve.');
         }

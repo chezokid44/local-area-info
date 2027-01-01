@@ -1,6 +1,6 @@
 // The business directory, and a single listing when the address has an id.
 import { api, el, handleForm, notice, site } from './site.js';
-import { $, empty, fillSelect, pager, paragraphs, postedOn, problem, query, setTitle, statusTag } from './content.js';
+import { $, empty, fillSelect, pager, paragraphs, postedOn, problem, query, reportButton, setTitle, statusTag } from './content.js';
 
 const away = ({ town, miles }) => ['Cheslyn Hay', 'Great Wyrley'].includes(town) ? 'In the villages' : `${Number(miles)} ${Number(miles) === 1 ? 'mile' : 'miles'} away`;
 
@@ -71,7 +71,8 @@ async function one(id) {
       ...row('Email', item.email && el('a', { href: 'mailto:' + item.email }, item.email)),
       ...row('Website', /^https?:\/\//i.test(item.website) && el('a', { href: item.website, rel: 'nofollow noopener' }, item.website.replace(/^https?:\/\//i, ''))),
       ...row('Opening hours', item.hours && el('span', { className: 'written' }, item.hours))),
-    canEdit ? el('p', {}, el('a', { href: `/business-edit.html?id=${item.id}`, className: 'button plain' }, 'Edit this listing')) : '');
+    canEdit ? el('p', {}, el('a', { href: `/business-edit.html?id=${item.id}`, className: 'button plain' }, 'Edit this listing')) : '',
+    item.status === 'approved' ? el('p', {}, reportButton('business', item.id)) : '');
   if (user && user.role !== 'member') await showHistory(item.id);
   if (!item.claimed && !canEdit && item.status === 'approved') {
     $('claim').hidden = false;
