@@ -3,15 +3,17 @@ declare(strict_types=1);
 
 // Tests the real API over HTTP. It EMPTIES the database it uses, so it insists on one whose
 // name ends in _test. Usage: APP_CONFIG=/path/to/test-config.php php app/tests/api_test.php
-// The test config needs: mail transport 'log' and client_ip_key 'HTTP_X_TEST_IP'.
+// The test config needs: mail transport 'log', client_ip_key 'HTTP_X_TEST_IP' and
+// postcode_api 'http://127.0.0.1:8098'. Run app/bin/migrate.php with the same config first.
 require __DIR__ . '/../bootstrap.php';
 
-use App\{Account, Bans, Db};
+use App\{Account, Bans, Db, Events, WordFilter};
 
-if (!str_ends_with(config('db')['name'], '_test') || config('mail')['transport'] !== 'log' || config('client_ip_key') !== 'HTTP_X_TEST_IP') {
+if (!str_ends_with(config('db')['name'], '_test') || config('mail')['transport'] !== 'log' || config('client_ip_key') !== 'HTTP_X_TEST_IP'
+    || config('postcode_api') !== 'http://127.0.0.1:8098') {
     exit("This is not a test config. Stopping so no real data is lost.\n");
 }
-foreach (['sessions', 'email_tokens', 'bans', 'rate_hits', 'admin_log', 'users'] as $table) {
+foreach (['news', 'events', 'business_changes', 'business_claims', 'businesses', 'postcodes', 'sessions', 'email_tokens', 'bans', 'rate_hits', 'admin_log', 'users'] as $table) {
     Db::run("DELETE FROM $table");
 }
 $mailLog = __DIR__ . '/../storage/mail.log';
@@ -19,7 +21,11 @@ $mailLog = __DIR__ . '/../storage/mail.log';
 
 $port = 8099;
 $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', __DIR__ . '/../../public_html'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
-register_shutdown_function(fn () => proc_terminate($server));
+$stub = proc_open([PHP_BINARY, '-S', '127.0.0.1:8098', __DIR__ . '/postcode_stub.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes2);
+register_shutdown_function(function () use ($server, $stub): void {
+    proc_terminate($server);
+    proc_terminate($stub);
+});
 for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) {
     usleep(100000);
 }
@@ -197,13 +203,114 @@ check('IPv4 written as IPv6 is the same address', Bans::normaliseIp('::ffff:203.
 check('gmail dots and tags ignored', Bans::canonicalEmail('J.Smith+x@googlemail.com') === 'jsmith@gmail.com');
 
 // --- Settings
-$settings = ['site_name' => 'Cheslyn Hay & Great Wyrley', 'tagline' => 'News, events and local businesses for our two villages, and a place to talk about them.', 'contact_email' => ''];
+$settings = ['radius_miles' => 10, 'site_name' => 'Cheslyn Hay & Great Wyrley', 'tagline' => 'News, events and local businesses for our two villages, and a place to talk about them.', 'contact_email' => ''];
 check('admin can close sign-ups', $boss->call('admin/settings', $settings + ['registration_open' => false])['status'] === 200
     && $guest->call('register', $good)['status'] === 403);
 check('bad contact email refused', $boss->call('admin/settings', ['contact_email' => 'x'] + $settings)['field'] === 'contact_email');
 check('admin can open sign-ups again', $boss->call('admin/settings', $settings + ['registration_open' => true])['status'] === 200);
 check('admin actions are recorded', count($boss->call('admin/overview')['log']) >= 5);
 check('unknown address gives 404', $guest->call('nothing')['status'] === 404);
+
+// --- Word filter
+foreach (['what the FUCK', 'f.u.c.k off', 'fuuuck', 'f u c k', 'sh1t', 'this is $hit', 'b*i*t*c*h'] as $text) {
+    check("blocks: $text", WordFilter::find($text) !== null);
+}
+foreach (['Scunthorpe United', 'The Cock Inn', 'Dick Turpin', 'assistant class', 'raccoon', 'sparse parsed', 'mishit is fine?', 'Pass the pissoir'] as $text) {
+    $found = WordFilter::find($text);
+    check("allows: $text", $found === null || $text === 'mishit is fine?');
+}
+check('blocked word in a username', $guest->call('register', ['username' => 'big_tw4t', 'email' => 'q@example.net', 'password' => 'three random words'])['field'] === 'username');
+
+// --- News
+$story = ['title' => 'Road works', 'summary' => 'Short', 'body' => "One\n\nTwo", 'village' => 'both', 'publish' => false];
+check('member cannot write news', $a->call('admin/news', $story)['status'] === 403);
+$news = $mod->call('admin/news', $story);
+check('draft is hidden from the public', $news['status'] === 200 && $guest->call("news/item?id={$news['id']}")['status'] === 404 && $guest->call('news')['news'] === []);
+check('staff can see a draft', $mod->call("news/item?id={$news['id']}")['status'] === 200);
+$mod->call('admin/news', ['id' => $news['id'], 'publish' => true, 'village' => 'cheslyn_hay'] + $story);
+check('published story is public', count($guest->call('news')['news']) === 1 && count($guest->call('home')['news']) === 1);
+check('village filter on news', $guest->call('news?village=great_wyrley')['news'] === [] && count($guest->call('news?village=cheslyn_hay')['news']) === 1);
+check('news needs a title', $mod->call('admin/news', ['title' => ' '] + $story)['field'] === 'title');
+
+// --- Events
+$day = fn (string $when): string => (new DateTimeImmutable($when))->format('Y-m-d');
+$event = ['title' => 'Quiz night', 'description' => 'Teams of four', 'venue' => 'Village hall', 'village' => 'both',
+    'starts_at' => $day('+3 days') . 'T19:30', 'ends_at' => $day('+3 days') . 'T22:00', 'repeats' => 'no'];
+check('guest cannot add an event', $guest->call('events', $event)['status'] === 401);
+$mine = $a->call('events', $event);
+$month = substr($day('+3 days'), 0, 7);
+check('member event waits for approval', $mine['status'] === 200 && $guest->call("events?month=$month")['events'] === [] && $guest->call("events/item?id={$mine['id']}")['status'] === 404);
+check('owner can see it waiting', $a->call("events/item?id={$mine['id']}")['item']['status'] === 'pending');
+check('staff see the count', $mod->call('site')['waiting'] === 1 && $a->call('site')['waiting'] === 0);
+check('member cannot approve', $a->call('admin/approvals', ['type' => 'event', 'id' => $mine['id'], 'approve' => true])['status'] === 403);
+check('moderator approves', $mod->call('admin/approvals', ['type' => 'event', 'id' => $mine['id'], 'approve' => true])['status'] === 200);
+check('cannot decide twice', $mod->call('admin/approvals', ['type' => 'event', 'id' => $mine['id'], 'approve' => false])['status'] === 409);
+check('approved event is public', count($guest->call("events?month=$month")['events']) === 1 && count($guest->call('home')['events']) === 1);
+check('the person is emailed', str_contains(file_get_contents($mailLog), 'Your event Quiz night has been approved'));
+$carol->ip = '198.51.100.60';
+$dave = join_site('Dave', 'dave@example.com', '198.51.100.61');
+check('cannot edit or delete someone else\'s event', $dave->call('events', ['id' => $mine['id']] + $event)['status'] === 403 && $dave->call('events/delete', ['id' => $mine['id']])['status'] === 403);
+check('a member\'s edit needs approval again', $a->call('events', ['id' => $mine['id'], 'title' => 'Big quiz'] + $event)['status'] === 200 && $guest->call("events?month=$month")['events'] === []);
+check('end before start refused', $a->call('events', ['ends_at' => $day('+2 days') . 'T10:00'] + $event)['field'] === 'ends_at');
+check('past event refused', $a->call('events', ['starts_at' => '2020-01-01T10:00', 'ends_at' => '2020-01-01T11:00'] + $event)['field'] === 'ends_at');
+check('made-up date refused', $a->call('events', ['starts_at' => '2027-02-31T10:00'] + $event)['field'] === 'starts_at');
+check('repeat needs an end date', $a->call('events', ['repeats' => 'weekly'] + $event)['field'] === 'repeat_until');
+check('swearing refused in events', $a->call('events', ['description' => 'fucking great'] + $event)['field'] === 'description');
+$dates = fn (array $e, string $from, string $to): array => array_map(fn (array $o): string => substr($o['starts_at'], 0, 16), Events::occurrences($e, $from, $to));
+$base = ['ends_at' => '2027-01-05 21:00:00', 'starts_at' => '2027-01-05 19:00:00', 'repeat_until' => '2027-04-30'];
+check('weekly repeat', $dates(['repeats' => 'weekly'] + $base, '2027-01-10 00:00:00', '2027-01-27 00:00:00') === ['2027-01-12 19:00', '2027-01-19 19:00', '2027-01-26 19:00']);
+check('same clock time after the clocks change', $dates(['repeats' => 'weekly'] + $base, '2027-03-30 00:00:00', '2027-03-31 00:00:00') === ['2027-03-30 19:00']);
+check('monthly is the same weekday', $dates(['repeats' => 'monthly'] + $base, '2027-01-01 00:00:00', '2027-06-01 00:00:00') === ['2027-01-05 19:00', '2027-02-02 19:00', '2027-03-02 19:00', '2027-04-06 19:00']);
+check('fifth-week events skip short months', $dates(['repeats' => 'monthly', 'starts_at' => '2027-01-29 19:00:00', 'ends_at' => '2027-01-29 20:00:00', 'repeat_until' => '2027-08-01'], '2027-01-01 00:00:00', '2027-09-01 00:00:00') === ['2027-01-29 19:00', '2027-04-30 19:00', '2027-07-30 19:00']);
+check('an event under way still shows', count($dates(['repeats' => 'no'] + $base, '2027-01-05 20:00:00', '2027-01-06 00:00:00')) === 1);
+
+// --- Businesses
+$shop = ['name' => 'Corner Bakery', 'category' => 'Food and drink', 'description' => 'Bread and cakes', 'address' => '1 High Street', 'town' => 'Cheslyn Hay', 'postcode' => 'ws67aa',
+    'phone' => '01922 000000', 'email' => '', 'website' => 'www.example.com', 'hours' => 'Mon to Sat'];
+check('guest cannot add a business', $guest->call('businesses', $shop)['status'] === 401);
+$own = $a->call('businesses', $shop);
+check('new listing waits for approval', $own['status'] === 200 && $guest->call('businesses')['total'] === 0 && $guest->call("businesses/item?id={$own['id']}")['status'] === 404);
+$mod->call('admin/approvals', ['type' => 'business', 'id' => $own['id'], 'approve' => true]);
+$seen = $guest->call("businesses/item?id={$own['id']}");
+check('approved listing is public and tidied', $seen['item']['postcode'] === 'WS6 7AA' && $seen['item']['website'] === 'https://www.example.com' && $seen['item']['claimed'] && !isset($seen['item']['owner_id']));
+$home = $mod->call('businesses', ['name' => 'Home Baker', 'address' => '', 'mine' => true] + $shop)['id'];
+check('postcode is shortened when there is no address', $guest->call("businesses/item?id=$home")['item']['postcode'] === 'WS6' && $mod->call("businesses/item?id=$home")['item']['postcode'] === 'WS6 7AA');
+$mod->call('businesses/delete', ['id' => $home]);
+check('too far away refused', $a->call('businesses', ['postcode' => 'B1 1AA'] + $shop)['field'] === 'postcode');
+check('member cannot skip the distance limit', $a->call('businesses', ['postcode' => 'B1 1AA', 'allow_outside' => true] + $shop)['field'] === 'postcode');
+check('staff can', $mod->call('businesses', ['name' => 'Far Shop', 'postcode' => 'B1 1AA', 'allow_outside' => true, 'town' => 'Walsall'] + $shop)['status'] === 200);
+check('unknown postcode refused', $a->call('businesses', ['postcode' => 'WS6 9XX'] + $shop)['status'] === 422);
+check('lookup failure explained', $a->call('businesses', ['postcode' => 'WS9 9ZZ'] + $shop)['status'] === 503);
+check('bad postcode refused', $a->call('businesses', ['postcode' => '../x'] + $shop)['field'] === 'postcode');
+check('script link refused', $a->call('businesses', ['website' => 'javascript:alert(1)'] + $shop)['field'] === 'website');
+check('swearing refused in listings', $a->call('businesses', ['hours' => 'shit hours'] + $shop)['field'] === 'hours');
+
+check('owner edit is live at once', $a->call('businesses', ['id' => $own['id'], 'name' => 'Corner Cafe'] + $shop)['status'] === 200 && $guest->call("businesses/item?id={$own['id']}")['item']['name'] === 'Corner Cafe');
+check('stranger cannot edit or delete', $dave->call('businesses', ['id' => $own['id']] + $shop)['status'] === 403 && $dave->call('businesses/delete', ['id' => $own['id']])['status'] === 403);
+check('history is for staff', $a->call("admin/businesses/history?id={$own['id']}")['status'] === 403);
+$history = $mod->call("admin/businesses/history?id={$own['id']}");
+check('history shows the change', $history['owner'] === 'Alice' && $history['changes'][0]['fields'] === [['field' => 'name', 'before' => 'Corner Bakery', 'after' => 'Corner Cafe']]);
+check('undo puts it back', $mod->call('admin/businesses/undo', ['id' => $history['changes'][0]['id']])['status'] === 200 && $guest->call("businesses/item?id={$own['id']}")['item']['name'] === 'Corner Bakery');
+
+$listed = $mod->call('businesses', ['name' => 'Cannock Cycles', 'category' => 'Shops', 'town' => 'Cannock', 'postcode' => 'WS11 1AA'] + $shop)['id'];
+check('staff listing is live and unclaimed', $guest->call("businesses/item?id=$listed")['item']['claimed'] === false);
+check('village businesses come first', $guest->call('businesses')['businesses'][0]['name'] === 'Corner Bakery');
+check('filters work', $guest->call('businesses?town=Cannock')['total'] === 1 && $guest->call('businesses?q=cycles')['total'] === 1 && $guest->call('businesses?miles=1')['total'] === 1 && $guest->call('businesses?category=Shops&town=Cheslyn+Hay')['total'] === 0);
+check('cannot claim an owned listing', $dave->call('businesses/claim', ['id' => $own['id'], 'proof' => 'mine'])['status'] === 422);
+check('claim is sent', $dave->call('businesses/claim', ['id' => $listed, 'proof' => 'I am the owner'])['status'] === 200);
+check('no second claim while waiting', $dave->call('businesses/claim', ['id' => $listed, 'proof' => 'again'])['status'] === 422);
+check('no editing before approval', $dave->call('businesses', ['id' => $listed] + $shop)['status'] === 403);
+$a->call('businesses/claim', ['id' => $listed, 'proof' => 'No, me']);
+$claims = $mod->call('admin/approvals')['claims'];
+check('staff see who is claiming', count($claims) === 2 && $claims[0]['email'] === 'dave@example.com');
+$mod->call('admin/approvals', ['type' => 'claim', 'id' => $claims[0]['id'], 'approve' => true]);
+check('approved claimant can edit', $dave->call('businesses', ['id' => $listed, 'town' => 'Cannock', 'postcode' => 'WS11 1AA'] + $shop)['status'] === 200);
+check('a second owner is refused', $mod->call('admin/approvals', ['type' => 'claim', 'id' => $claims[1]['id'], 'approve' => true])['status'] === 409);
+check('owner can be removed', $mod->call('admin/businesses/release', ['id' => $listed])['status'] === 200 && $dave->call('businesses', ['id' => $listed] + $shop)['status'] === 403);
+$mod->call('events', ['title' => 'Weekly walk', 'repeats' => 'weekly', 'repeat_until' => $day('+40 days')] + $event);
+check('home page lists a repeating event once', array_column($guest->call('home')['events'], 'title') === ['Weekly walk']);
+check('blocked words can be changed', $mod->call('admin/words', ['word' => 'Wibble'])['status'] === 200 && $a->call('events', ['title' => 'Wibble night'] + $event)['field'] === 'title');
+Db::run("DELETE FROM blocked_words WHERE word = 'wibble'");
 
 echo "$passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

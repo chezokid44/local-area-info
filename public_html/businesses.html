@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Local businesses | Cheslyn Hay &amp; Great Wyrley</title>
+  <meta name="description" content="Shops, trades and services in and around Cheslyn Hay and Great Wyrley.">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/businesses.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div id="view" hidden>
+      <div class="searchband"><div class="wrap">
+        <h1>Find a local business</h1>
+        <form class="bar" id="search">
+          <label>What are you looking for? <input type="search" name="q" id="q" maxlength="100"></label>
+          <label>Category <select name="category" id="category"></select></label>
+          <label>Town <select name="town" id="town"></select></label>
+          <label>Distance <select name="miles" id="miles"></select></label>
+          <button type="submit">Search</button>
+        </form>
+      </div></div>
+      <div class="band"><div class="wrap">
+        <div class="head">
+          <p id="count" role="status"></p>
+          <a class="button plain" href="/business-edit.html">Add your business</a>
+        </div>
+        <div class="listings" id="list"></div>
+        <div class="pager" id="pager"></div>
+      </div></div>
+    </div>
+    <div class="band lower" id="more"><div class="page">
+      <section class="empty" id="claim" hidden>
+        <h2>Is this your business?</h2>
+        <p>Claim this listing and you can keep it up to date yourself.</p>
+        <p id="claim-guest"><a id="claim-login" href="/login.html">Log in</a> or <a href="/signup.html">sign up</a> first, then come back to this page.</p>
+        <form id="claim-form">
+          <label>How can we check it is yours? <small>For example, a work email address or a phone number we can call. Only staff see this.</small>
+            <textarea name="proof" id="proof" rows="3" maxlength="1000" required></textarea></label>
+          <button type="submit">Claim this business</button>
+        </form>
+        <p id="claim-waiting" hidden>We have your claim and will email you once we have checked it.</p>
+      </section>
+      <section class="stack" id="history" hidden></section>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

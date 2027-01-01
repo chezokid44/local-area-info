@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Write news | Cheslyn Hay &amp; Great Wyrley</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/news-edit.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band"><div class="page" id="view" hidden>
+      <h1 id="heading">Write a story</h1>
+      <form id="form">
+        <label>Headline <input name="title" id="title" maxlength="120" required></label>
+        <label>Summary <small>One or two sentences, shown in lists.</small> <input name="summary" id="summary" maxlength="300" required></label>
+        <label>Story <small>Leave an empty line between paragraphs. Web addresses become links.</small> <textarea name="body" id="body" rows="14" maxlength="20000" required></textarea></label>
+        <label>Village <select name="village" id="village">
+              <option value="both">Both villages</option>
+              <option value="cheslyn_hay">Cheslyn Hay</option>
+              <option value="great_wyrley">Great Wyrley</option>
+        </select></label>
+        <label class="check"><input type="checkbox" name="publish" id="publish"> Show this to everyone now</label>
+        <div class="row-actions" id="actions"><button type="submit">Save</button></div>
+      </form>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

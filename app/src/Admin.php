@@ -8,7 +8,7 @@ final class Admin
 {
     private const PAGE = 25;
 
-    private static function log(array $actor, string $action, string $detail): void
+    public static function log(array $actor, string $action, string $detail): void
     {
         Db::run('INSERT INTO admin_log (user_id, action, detail, created_at) VALUES (?, ?, ?, ?)',
             [$actor['id'], $action, mb_substr($detail, 0, 500), db_time()]);
@@ -22,6 +22,7 @@ final class Admin
             'unconfirmed' => (int) Db::value('SELECT COUNT(*) FROM users WHERE email_verified_at IS NULL'),
             'new_this_week' => (int) Db::value('SELECT COUNT(*) FROM users WHERE email_verified_at IS NOT NULL AND created_at > ?', [db_time(-7 * 86400)]),
             'bans' => (int) Db::value('SELECT COUNT(*) FROM bans WHERE expires_at IS NULL OR expires_at > ?', [db_time()]),
+            'waiting' => Approvals::count(),
             'your_ip' => Request::ip(),
             'log' => Db::all('SELECT l.id, l.action, l.detail, l.created_at, u.username FROM admin_log l
                 LEFT JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 20'),
@@ -32,7 +33,7 @@ final class Admin
     {
         Auth::require('moderator');
         $q = Request::query('q');
-        $page = min(100000, max(1, (int) Request::query('page')));
+        $page = Request::page();
         $like = Db::like($q);
         $where = 'username LIKE ? OR email LIKE ? OR last_ip = ? OR signup_ip = ?';
         $params = [$like, $like, $q, $q];
@@ -165,6 +166,10 @@ final class Admin
         $name = Request::text('site_name', 60);
         $tagline = Request::text('tagline', 200);
         $contact = Request::text('contact_email', 190);
+        $radius = Request::int('radius_miles');
+        if ($radius < 1 || $radius > 50) {
+            throw new ApiError(422, 'Choose between 1 and 50 miles.', 'radius_miles');
+        }
         if ($name === '') {
             throw new ApiError(422, 'The site needs a name.', 'site_name');
         }
@@ -174,6 +179,7 @@ final class Admin
         Settings::set('site_name', $name);
         Settings::set('tagline', $tagline);
         Settings::set('contact_email', $contact);
+        Settings::set('radius_miles', (string) $radius);
         Settings::set('registration_open', Request::bool('registration_open') ? '1' : '0');
         self::log($actor, 'settings', 'Updated the site settings');
         return ['message' => 'Settings saved.'];

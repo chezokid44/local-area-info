@@ -19,8 +19,11 @@
         <h1>Admin</h1>
         <div class="tabs" role="tablist" aria-label="Admin sections">
           <button type="button" role="tab" data-tab="overview" aria-controls="tab-overview">Overview</button>
+          <button type="button" role="tab" data-tab="approvals" aria-controls="tab-approvals">Approvals</button>
+          <button type="button" role="tab" data-tab="news" aria-controls="tab-news">News</button>
           <button type="button" role="tab" data-tab="people" aria-controls="tab-people">People</button>
           <button type="button" role="tab" data-tab="bans" aria-controls="tab-bans">Bans</button>
+          <button type="button" role="tab" data-tab="words" aria-controls="tab-words">Blocked words</button>
           <button type="button" role="tab" data-tab="settings" aria-controls="tab-settings">Settings</button>
         </div>
         <p class="notice" id="message" role="status" hidden></p>
@@ -31,6 +34,15 @@
           <h2>Recent admin actions</h2>
           <p id="log-empty" hidden>Nothing yet. Bans, role changes and settings changes will be recorded here.</p>
           <table class="cards"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody id="log"></tbody></table>
+        </section>
+
+        <section class="stack" id="tab-approvals" role="tabpanel" aria-label="Approvals" hidden>
+          <div id="queue"></div>
+        </section>
+
+        <section class="stack" id="tab-news" role="tabpanel" aria-label="News" hidden>
+          <p><a class="button" href="/news-edit.html">Write a story</a></p>
+          <table class="cards"><thead><tr><th>Story</th><th>Village</th><th>Published</th></tr></thead><tbody id="stories"></tbody></table>
         </section>
 
         <section class="stack" id="tab-people" role="tabpanel" aria-label="People" hidden>
@@ -74,11 +86,26 @@
           <table class="cards"><thead><tr><th>Banned</th><th>Reason</th><th>Ends</th><th>Added by</th><th>Actions</th></tr></thead><tbody id="bans"></tbody></table>
         </section>
 
+        <section class="stack" id="tab-words" role="tabpanel" aria-label="Blocked words" hidden>
+          <p>Posts, listings, events and usernames that include these words are refused. Common tricks are caught too, such as sh1t or f.u.c.k.</p>
+          <form id="add-word">
+            <div class="bar">
+              <label>Word <input name="word" id="word" maxlength="50" autocomplete="off" required></label>
+              <button type="submit">Add word</button>
+            </div>
+            <label class="check"><input type="checkbox" name="inside" id="inside"> <span>Also block it inside longer words. Take care: this can catch innocent words and place names.</span></label>
+          </form>
+          <h2>Current list</h2>
+          <p class="hint">Choose a word to remove it.</p>
+          <div class="words" id="words"></div>
+        </section>
+
         <section class="stack" id="tab-settings" role="tabpanel" aria-label="Settings" hidden>
           <form id="settings">
             <label>Site name <input name="site_name" id="site_name" maxlength="60" required></label>
             <label>Tagline <small>Shown under the name on the home page.</small> <input name="tagline" id="tagline" maxlength="200"></label>
             <label>Contact email <small>Shown in the footer. Leave empty to hide it.</small> <input name="contact_email" id="contact_email" type="email"></label>
+            <label>Business directory distance, in miles <small>Listings already added are not affected.</small> <input name="radius_miles" id="radius_miles" type="number" min="1" max="50" required></label>
             <label class="check"><input type="checkbox" name="registration_open" id="registration_open"> Let new people sign up</label>
             <button type="submit">Save settings</button>
           </form>

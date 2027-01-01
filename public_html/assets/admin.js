@@ -1,5 +1,6 @@
 // The admin area. The API checks permissions itself; hiding things here is only for tidiness.
 import { api, el, handleForm, notice, site } from './site.js';
+import { eventDate, eventWhen, postedOn, villages } from './content.js';
 
 const $ = (id) => document.getElementById(id);
 const when = (utc) => utc ? new Date(utc.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
@@ -22,10 +23,12 @@ async function run(task) {
 
 async function loadOverview() {
   const data = await api('admin/overview');
-  $('figures').replaceChildren(...[['Members', data.members], ['Joined this week', data.new_this_week], ['Waiting to confirm email', data.unconfirmed], ['Active bans', data.bans]]
+  $('figures').replaceChildren(...[['Members', data.members], ['Joined this week', data.new_this_week], ['Waiting to confirm email', data.unconfirmed], ['Active bans', data.bans], ['Waiting for approval', data.waiting]]
     .map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, String(value)))));
   $('my-ip').textContent = data.your_ip;
-  const actions = { ban: 'Banned', unban: 'Removed ban on', role: 'Changed role of', settings: '' };
+  const actions = { ban: 'Banned', unban: 'Removed ban on', role: 'Changed role of', settings: '',
+    approve: 'Approved', reject: 'Turned down', news: 'Saved news story', event: 'Saved event', business: 'Saved listing',
+    undo: 'Undid an edit to', release: 'Removed the owner of', delete: 'Deleted', word: 'Blocked words:' };
   $('log').replaceChildren(...data.log.map((entry) => el('tr', {},
     cell('When', when(entry.created_at)),
     cell('Who', entry.username ?? 'Deleted account'),
@@ -92,11 +95,67 @@ async function loadBans() {
 async function loadSettings() {
   const data = await api('site');
   const fields = $('settings').elements;
-  for (const name of ['site_name', 'tagline', 'contact_email']) fields[name].value = data[name];
+  for (const name of ['site_name', 'tagline', 'contact_email', 'radius_miles']) fields[name].value = data[name];
   fields.registration_open.checked = data.registration_open;
 }
 
-const loaders = { overview: loadOverview, people: loadUsers, bans: loadBans, settings: loadSettings };
+async function loadApprovals() {
+  const data = await api('admin/approvals');
+  const item = (type, entry, title, person, ...lines) => {
+    const note = el('input', { maxLength: 500, ariaLabel: `Message to ${person}` });
+    const decide = (approve) => run(async () => {
+      const reply = await api('admin/approvals', { type, id: entry.id, approve, note: note.value });
+      await loadApprovals();
+      return reply;
+    });
+    return el('article', { className: 'queue' },
+      el('h3', {}, title),
+      ...lines.filter(Boolean).map((line) => typeof line === 'string' ? el('p', { className: 'written' }, line) : line),
+      el('label', {}, 'Message to send with your decision ', el('small', {}, 'You can leave this empty.'), note),
+      el('div', { className: 'row-actions' },
+        el('button', { type: 'button', onclick: () => decide(true) }, 'Approve'),
+        el('button', { type: 'button', className: 'plain', onclick: () => decide(false) }, 'Turn down')));
+  };
+  const group = (title, entries) => entries.length ? [el('h2', {}, title), ...entries] : [];
+  const repeats = { weekly: 'every week', fortnightly: 'every two weeks', monthly: 'every month' };
+  const all = [
+    ...group('Business claims', data.claims.map((c) => item('claim', c, c.name, c.username,
+      el('p', {}, el('strong', {}, c.username), ` (${c.email}) says this is their business.`),
+      `Their proof: ${c.proof}`,
+      el('p', { className: 'hint' }, `On the listing: ${[c.phone, c.business_email, c.website].filter(Boolean).join(', ') || 'no contact details'}. `, el('a', { href: `/businesses.html?id=${c.business_id}` }, 'Open the listing'))))),
+    ...group('New businesses', data.businesses.map((b) => item('business', b, b.name, b.username ?? 'them',
+      el('p', { className: 'hint' }, `${b.category}. ${[b.address, b.town, b.postcode].filter(Boolean).join(', ')}, ${Number(b.miles)} miles away. From ${b.username ?? 'a deleted account'}.`),
+      b.description, [b.phone, b.email, b.website].filter(Boolean).join(', ')))),
+    ...group('Events', data.events.map((e) => item('event', e, e.title, e.username ?? 'them',
+      el('p', { className: 'hint' }, `${eventWhen(e)}${e.repeats === 'no' ? '' : `, ${repeats[e.repeats]} until ${eventDate(e.repeat_until + ' 00:00:00')}`}. ${e.venue}. From ${e.username ?? 'a deleted account'}.`),
+      e.description))),
+  ];
+  $('queue').replaceChildren(...(all.length ? all : [el('p', {}, 'Nothing is waiting.')]));
+  setWaiting(data.claims.length + data.businesses.length + data.events.length);
+}
+
+function setWaiting(count) {
+  tabs.find((tab) => tab.dataset.tab === 'approvals').textContent = count ? `Approvals (${count})` : 'Approvals';
+}
+
+async function loadNews() {
+  const { news } = await api('admin/news');
+  $('stories').replaceChildren(...news.map((item) => el('tr', {},
+    cell('Story', el('a', { href: `/news-edit.html?id=${item.id}` }, item.title)),
+    cell('Village', villages[item.village]),
+    cell('Published', item.published_at ? postedOn(item.published_at) : 'Draft'))));
+}
+
+async function loadWords() {
+  const { words } = await api('admin/words');
+  $('words').replaceChildren(...words.map((word) => el('button', { type: 'button', className: 'plain small', ariaLabel: `Remove ${word.word}`, onclick: () => run(async () => {
+    const reply = await api('admin/words/remove', { id: word.id });
+    await loadWords();
+    return reply;
+  }) }, word.inside ? `${word.word} (anywhere)` : word.word)));
+}
+
+const loaders = { approvals: loadApprovals, news: loadNews, words: loadWords, overview: loadOverview, people: loadUsers, bans: loadBans, settings: loadSettings };
 const tabs = [...document.querySelectorAll('[role=tab]')];
 
 function show(name) {
@@ -135,6 +194,7 @@ handleForm($('add-ban'), 'admin/bans', () => {
   $('add-ban').elements.value.value = '';
   run(loadBans);
 }, () => ({ days: Number($('add-ban').elements.days.value) }));
+handleForm($('add-word'), 'admin/words', () => { $('add-word').reset(); run(loadWords); });
 handleForm($('settings'), 'admin/settings');
 
 const { user } = await site;
@@ -144,5 +204,7 @@ if (!user || user.role === 'member') {
   me = user;
   tabs.find((tab) => tab.dataset.tab === 'settings').hidden = me.role !== 'admin';
   $('admin').hidden = false;
-  show('overview');
+  setWaiting((await site).waiting);
+  const start = location.hash.slice(1);
+  show(start in loaders && (start !== 'settings' || me.role === 'admin') ? start : (await site).waiting ? 'approvals' : 'overview');
 }

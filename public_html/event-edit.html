@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Add an event | Cheslyn Hay &amp; Great Wyrley</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/event-edit.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band"><div class="page" id="view" hidden>
+      <h1 id="heading">Add an event</h1>
+      <p id="approval">We check each event before it goes on the calendar.</p>
+      <form id="form">
+        <label>Name of the event <input name="title" id="title" maxlength="120" required></label>
+        <div class="pair">
+          <label>Starts <input type="datetime-local" name="starts_at" id="starts_at" required></label>
+          <label>Ends <input type="datetime-local" name="ends_at" id="ends_at" required></label>
+        </div>
+        <div class="pair">
+          <label>Does it repeat? <select name="repeats" id="repeats">
+              <option value="no">No</option>
+              <option value="weekly">Every week</option>
+              <option value="fortnightly">Every two weeks</option>
+              <option value="monthly">Every month, same weekday (such as first Tuesday)</option>
+          </select></label>
+          <label id="until">Last date <input type="date" name="repeat_until" id="repeat_until"></label>
+        </div>
+        <div class="pair">
+          <label>Where <input name="venue" id="venue" maxlength="190" required></label>
+          <label>Village <select name="village" id="village">
+              <option value="both">Both villages</option>
+              <option value="cheslyn_hay">Cheslyn Hay</option>
+              <option value="great_wyrley">Great Wyrley</option>
+          </select></label>
+        </div>
+        <label>Details <small>Include the price, who it is for, and how to book. Everyone can see this.</small> <textarea name="description" id="description" rows="7" maxlength="5000" required></textarea></label>
+        <div class="row-actions" id="actions"><button type="submit">Save event</button></div>
+      </form>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

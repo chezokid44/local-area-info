@@ -81,7 +81,7 @@ export function handleForm(form, path, done, extra = () => ({})) {
   });
 }
 
-const sections = [['News', '/#news'], ['Events', '/#events'], ['Businesses', '/#businesses'], ['Gallery', '/#gallery'], ['Forum', '/#forum']];
+const sections = [['News', '/news.html'], ['Events', '/events.html'], ['Businesses', '/businesses.html'], ['Gallery', '/#gallery'], ['Forum', '/#forum']];
 
 function drawFrame(site) {
   const user = site.user;
@@ -94,7 +94,7 @@ function drawFrame(site) {
     ...sections.map(([name, href]) => el('a', { href }, name)),
     ...(user
       ? [
-          user.role !== 'member' ? el('a', { href: '/admin.html' }, 'Admin') : null,
+          user.role !== 'member' ? el('a', { href: '/admin.html' }, site.waiting ? `Admin (${site.waiting})` : 'Admin') : null,
           el('a', { href: '/account.html' }, user.username),
           el('a', { href: '/', onclick: logout }, 'Log out'),
         ]
@@ -116,7 +116,17 @@ function drawFrame(site) {
   document.title = document.title.replace('Cheslyn Hay & Great Wyrley', site.site_name);
 }
 
-const fallback = { site_name: 'Cheslyn Hay & Great Wyrley', tagline: '', contact_email: '', registration_open: true, user: null };
+/** Send people who aren't logged in to the login page, and bring them back afterwards. */
+export async function needLogin() {
+  const { user } = await site;
+  if (!user) {
+    location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.search));
+    return new Promise(() => {});
+  }
+  return user;
+}
+
+const fallback = { radius_miles: 10, waiting: 0, site_name: 'Cheslyn Hay & Great Wyrley', tagline: '', contact_email: '', registration_open: true, user: null };
 
 /** The site's details and who is logged in. Other scripts can await this. */
 export const site = api('site').catch(() => fallback).then((data) => { drawFrame(data); return data; });

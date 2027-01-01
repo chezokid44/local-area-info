@@ -9,7 +9,7 @@
   <link rel="icon" href="/assets/icon.svg">
   <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/site.css">
-  <script type="module" src="/assets/site.js"></script>
+  <script type="module" src="/assets/home.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the main content</a>
@@ -33,17 +33,18 @@
       <div class="wrap two">
         <section id="news">
           <h2>Local news</h2>
-          <div class="empty">
+          <div id="home-news"><div class="empty">
             <h3>The first stories are on their way</h3>
             <p>Updates from Cheslyn Hay and Great Wyrley will appear here.</p>
-          </div>
+          </div></div>
         </section>
         <section id="events">
           <h2>What's on</h2>
-          <div class="empty">
+          <div class="stack" id="home-events"><div class="empty">
             <h3>No events listed yet</h3>
             <p>Fairs, club nights, coffee mornings and matches will be listed by date.</p>
-          </div>
+            <p><a href="/event-edit.html">Add an event</a></p>
+          </div></div>
         </section>
       </div>
     </div>
@@ -51,10 +52,14 @@
       <div class="wrap two">
         <div class="stack">
           <h2>Find a local business</h2>
-          <p>The directory will cover both villages and the towns around them. Owners will be able to add their business, or claim a listing we have already made, and keep it up to date themselves.</p>
-          <a class="button" href="/signup.html" data-for="guest">Sign up as a business owner</a>
+          <p>Shops, trades and services in both villages and the towns around them. Owners can add their business, or claim a listing we have already made, and keep it up to date themselves. <span id="home-count"></span></p>
+          <form class="bar" action="/businesses.html">
+            <label>What are you looking for? <input type="search" name="q" id="home-q" maxlength="100"></label>
+            <button type="submit" class="button">Search</button>
+          </form>
+          <p><a href="/business-edit.html">Add your business</a></p>
         </div>
-        <p class="miles">10 miles <span>around Cheslyn Hay and Great Wyrley</span></p>
+        <p class="miles"><b id="miles">10 miles</b> <span>around Cheslyn Hay and Great Wyrley</span></p>
       </div>
     </section>
     <div class="band">

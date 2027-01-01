@@ -3,8 +3,8 @@
 A community website for the two villages: news, events, a business directory, a picture gallery and a forum.
 It has an HTML and JavaScript front end, a PHP API and a MySQL (MariaDB) database, with no framework or build step.
 
-**Built so far (step 1 of 4):** home page, sign-up with email confirmation, login, password reset, and an admin
-area with roles, settings and bans by email, username and IP address.
+**Built so far (steps 1 and 2 of 4):** accounts, an admin area with roles and bans, news, an events calendar, a
+business directory with claims, a blocked words filter, and dark mode. Still to come: the forum and picture gallery.
 
 ## What is where
 
@@ -47,6 +47,15 @@ With SSH, `php app/bin/migrate.php` and `php app/bin/create-admin.php <username>
 - IP bans accept ranges. A single IPv6 address is widened to its `/64` block, which is normally one household.
 - Moderators and admins can't be banned until their role is changed, and an IP ban never locks them out.
 - No ban is airtight: someone with a new email address on a different connection can sign up again.
+
+## How the directory works
+
+- Anyone with an account can add a business or an event. Staff approve it before it appears.
+- Staff can add listings themselves. Those have no owner until someone claims one and staff approve the claim.
+- Owners' edits go live straight away. Staff see each edit at the bottom of the listing and can undo it.
+- Distance is a straight line from midway between the villages. Postcodes are looked up with
+  [postcodes.io](https://postcodes.io), which is free, and remembered in the database. Only the postcode is sent.
+- A member who edits an approved event sends it back for approval.
 
 ## Running it on your own computer
 

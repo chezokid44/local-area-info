@@ -47,6 +47,9 @@ final class Account
         if (in_array(strtolower($username), self::RESERVED, true)) {
             throw new ApiError(422, 'That username is not available.', 'username');
         }
+        if (WordFilter::find($username, true) !== null) {
+            throw new ApiError(422, 'That username is not available.', 'username');
+        }
         if ($ban = Bans::find($username, $email, $ip)) {
             throw Bans::error($ban);
         }
@@ -234,6 +237,16 @@ final class Account
         ];
     }
 
+    /** What the home page shows from each part of the site. */
+    public static function home(): array
+    {
+        return [
+            'news' => News::latest(3),
+            'events' => Events::upcoming(5),
+            'businesses' => (int) Db::value("SELECT COUNT(*) FROM businesses WHERE status = 'approved'"),
+        ];
+    }
+
     /** What every page needs: the site's details and who is logged in. */
     public static function site(): array
     {
@@ -243,6 +256,8 @@ final class Account
             'tagline' => Settings::get('tagline'),
             'contact_email' => Settings::get('contact_email'),
             'registration_open' => Settings::get('registration_open') === '1',
+            'radius_miles' => Businesses::radius(),
+            'waiting' => $user && Auth::isStaff($user) ? Approvals::count() : 0,
             'user' => $user ? self::publicUser($user) : null,
         ];
     }

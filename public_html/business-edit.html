@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Add a business | Cheslyn Hay &amp; Great Wyrley</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/business-edit.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band"><div class="page" id="view" hidden>
+      <h1 id="heading">Add a business</h1>
+      <p id="approval">For businesses within <span id="radius">10</span> miles of Cheslyn Hay and Great Wyrley. We check each new listing before it appears. If yours is already listed, open it and choose "Claim this business" instead.</p>
+      <form id="form">
+        <label>Business name <input name="name" id="name" maxlength="100" required></label>
+        <label>Category <select name="category" id="category"></select></label>
+        <label>What you do <textarea name="description" id="description" rows="6" maxlength="3000" required></textarea></label>
+        <label>Address <small>Leave this empty if you work from home and would rather not show it. People will then only see your town and the first half of your postcode.</small> <input name="address" id="address" maxlength="190"></label>
+        <div class="pair">
+          <label>Nearest town or village <select name="town" id="town"></select></label>
+          <label>Postcode <input name="postcode" id="postcode" maxlength="10" autocomplete="postal-code" required></label>
+        </div>
+        <div class="pair">
+          <label>Phone <input type="tel" name="phone" id="phone" maxlength="30"></label>
+          <label>Email <input type="email" name="email" id="email" maxlength="190"></label>
+        </div>
+        <label>Website <input name="website" id="website" maxlength="190" inputmode="url"></label>
+        <label>Opening hours <textarea name="hours" id="hours" rows="3" maxlength="500"></textarea></label>
+        <p class="hint">Everyone can see what you enter here, apart from the full postcode if you leave the address empty.</p>
+        <div class="stack" id="staff" hidden>
+          <label class="check" id="mine-row"><input type="checkbox" name="mine" id="mine"> This is my own business (otherwise its owner can claim it)</label>
+          <label class="check"><input type="checkbox" name="allow_outside" id="allow_outside"> Allow a postcode outside the distance limit</label>
+        </div>
+        <div class="row-actions" id="actions"><button type="submit">Save listing</button></div>
+      </form>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>
