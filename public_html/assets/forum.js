@@ -2,13 +2,13 @@
 import { api, el, handleForm, notice, site } from './site.js';
 import { $, deleteButton, empty, fillSelect, pager, paragraphs, postedAt, problem, query, reportButton, setTitle } from './content.js';
 
-const count = (n, word) => `${n} ${n === 1 ? word : word === 'reply' ? 'replies' : word + 's'}`;
+const count = (n, word) => `${n} ${n === 1 ? word : word + 's'}`;
 const loginLink = () => '/login.html?next=' + encodeURIComponent(location.pathname + location.search);
 
 const topicRow = (topic) => el('li', {},
   el('a', { href: `/forum.html?topic=${topic.id}` }, topic.title), ' ',
   topic.pinned ? el('span', { className: 'tag quiet' }, 'Pinned') : '', topic.locked ? el('span', { className: 'tag quiet' }, 'Closed') : '', topic.hidden ? el('span', { className: 'tag' }, 'Hidden') : '',
-  el('span', { className: 'hint' }, [topic.username && 'by ' + topic.username, topic.category, count(topic.replies, 'reply'), 'last post ' + postedAt(topic.last_post_at)].filter(Boolean).join(', ')));
+  el('span', { className: 'hint' }, [topic.username && 'by ' + topic.username, topic.category, 'last post ' + postedAt(topic.last_post_at)].filter(Boolean).join(', ')));
 
 async function home() {
   const [{ categories }, { topics }] = await Promise.all([api('forum'), api('forum/topics')]);

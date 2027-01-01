@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Contact us | Cheslyn Hay &amp; Great Wyrley</title>
+  <meta name="description" content="Get in touch with the people who run this site.">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/contact.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band"><div class="page">
+      <h1>Contact us</h1>
+      <p>This site is run by <strong data-site="operator_name">its owner</strong>. To tell us about a post, photo, event or listing that breaks the rules, the quickest way is the Report button beside it.</p>
+      <p id="direct" hidden>You can also email <a id="address"></a>.</p>
+      <form id="form">
+        <label>What is it about? <select name="topic" id="topic">
+              <option value="general">A question or suggestion</option>
+              <option value="decision">Something of mine was removed, or I was banned</option>
+              <option value="safety">A complaint about harmful content or how we dealt with it</option>
+              <option value="privacy">My personal information</option>
+              <option value="listing">A mistake in a business listing or event</option>
+        </select></label>
+        <label>Your name <input name="name" id="name" autocomplete="name" maxlength="100" required></label>
+        <label>Your email address <small>So we can reply.</small> <input name="email" id="email" type="email" autocomplete="email" maxlength="190" required></label>
+        <label>Your message <textarea name="body" id="body" rows="8" maxlength="3000" required></textarea></label>
+        <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="row-actions"><button type="submit">Send message</button></div>
+      </form>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

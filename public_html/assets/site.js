@@ -85,6 +85,7 @@ const sections = [['News', '/news.html'], ['Events', '/events.html'], ['Business
 
 function drawFrame(site) {
   const user = site.user;
+  const todo = site.waiting + site.reports + site.messages;
   const logout = async (event) => {
     event.preventDefault();
     await api('logout', {}).catch(() => {});
@@ -94,7 +95,7 @@ function drawFrame(site) {
     ...sections.map(([name, href]) => el('a', { href }, name)),
     ...(user
       ? [
-          user.role !== 'member' ? el('a', { href: '/admin.html' }, site.waiting + site.reports ? `Admin (${site.waiting + site.reports})` : 'Admin') : null,
+          user.role !== 'member' ? el('a', { href: '/admin.html' }, todo ? `Admin (${todo})` : 'Admin') : null,
           el('a', { href: '/account.html' }, user.username),
           el('a', { href: '/', onclick: logout }, 'Log out'),
         ]
@@ -109,7 +110,7 @@ function drawFrame(site) {
   document.querySelector('.foot').replaceChildren(el('div', { className: 'wrap' },
     el('a', { href: '/', className: 'brand' }, site.site_name),
     el('p', {}, 'A community website for Cheslyn Hay and Great Wyrley, South Staffordshire.'),
-    site.contact_email ? el('a', { href: 'mailto:' + site.contact_email }, 'Contact us') : null));
+    el('nav', { ariaLabel: 'About this site' }, el('a', { href: '/rules.html' }, 'House rules'), el('a', { href: '/privacy.html' }, 'Privacy'), el('a', { href: '/contact.html' }, 'Contact us'))));
 
   document.querySelectorAll('[data-site]').forEach((node) => { node.textContent = site[node.dataset.site] || node.textContent; });
   document.querySelectorAll('[data-for]').forEach((node) => { node.hidden = (node.dataset.for === 'member') !== Boolean(user); });
@@ -126,7 +127,7 @@ export async function needLogin() {
   return user;
 }
 
-const fallback = { radius_miles: 10, waiting: 0, reports: 0, site_name: 'Cheslyn Hay & Great Wyrley', tagline: '', contact_email: '', registration_open: true, user: null };
+const fallback = { radius_miles: 10, waiting: 0, reports: 0, messages: 0, operator_name: '', site_name: 'Cheslyn Hay & Great Wyrley', tagline: '', contact_email: '', registration_open: true, user: null };
 
 /** The site's details and who is logged in. Other scripts can await this. */
 export const site = api('site').catch(() => fallback).then((data) => { drawFrame(data); return data; });

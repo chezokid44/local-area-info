@@ -7,6 +7,7 @@ const box = document.querySelector('.panel > .notice');
 const token = location.hash.slice(1);
 if (token) history.replaceState(null, '', location.pathname); // Keep the one-time code out of the address bar.
 
+const closing = document.getElementById('close-account');
 const finish = (reply) => { // Swap the form for the message that says what happens next.
   form.hidden = true;
   notice(box, reply.message, 'good');
@@ -49,6 +50,15 @@ const pages = {
     const user = await needLogin();
     for (const key of ['username', 'email']) document.getElementById('my-' + key).textContent = user[key];
     handleForm(form, 'password', () => form.reset());
+    document.getElementById('close-open').addEventListener('click', (event) => {
+      event.target.hidden = true;
+      closing.hidden = false;
+      closing.elements.password.focus();
+    });
+    handleForm(closing, 'account/delete', () => {
+      closing.querySelector('button').hidden = true;
+      setTimeout(() => { location.href = '/'; }, 2500);
+    });
     const [{ events }, { businesses, claims }, { photos }] = await Promise.all([api('events/mine'), api('businesses/mine'), api('photos/mine')]);
     const fill = (id, rows, empty) => document.getElementById(id).replaceChildren(...(rows.length ? rows : [el('li', { className: 'hint' }, empty)]));
     fill('my-events', events.map((event) => el('li', {},

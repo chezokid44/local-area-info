@@ -15,9 +15,13 @@ final class Forum
         return $user !== null && Auth::isStaff($user);
     }
 
+    // Counts of replies are kept for staff work only and never sent out. Showing people how others
+    // reacted to what they posted is one of the features that can bring a site under the UK's
+    // under-16 social media rules, so check those before adding likes, views or reply counts.
+
     public static function latest(int $limit): array
     {
-        return Db::all("SELECT t.id, t.title, t.replies, t.last_post_at, c.name AS category FROM topics t JOIN forum_categories c ON c.id = t.category_id
+        return Db::all("SELECT t.id, t.title, t.last_post_at, c.name AS category FROM topics t JOIN forum_categories c ON c.id = t.category_id
             WHERE t.hidden = 0 ORDER BY t.last_post_at DESC, t.id DESC LIMIT $limit");
     }
 
@@ -45,7 +49,7 @@ final class Forum
         $total = (int) Db::value("SELECT COUNT(*) FROM topics t WHERE $where", $params);
         return [
             'category' => $category ? Db::row('SELECT id, name, description FROM forum_categories WHERE id = ?', [$category]) : null,
-            'topics' => Db::all("SELECT t.id, t.title, t.pinned, t.locked, t.hidden, t.replies, t.last_post_at, u.username, c.name AS category
+            'topics' => Db::all("SELECT t.id, t.title, t.pinned, t.locked, t.hidden, t.last_post_at, u.username, c.name AS category
                 FROM topics t JOIN forum_categories c ON c.id = t.category_id LEFT JOIN users u ON u.id = t.user_id
                 WHERE $where ORDER BY t.pinned DESC, t.last_post_at DESC, t.id DESC LIMIT " . self::TOPICS . ' OFFSET ' . ($page - 1) * self::TOPICS, $params),
             'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / self::TOPICS)),
@@ -80,7 +84,7 @@ final class Forum
             }
             unset($post['user_id']);
         }
-        unset($topic['user_id']);
+        unset($topic['user_id'], $topic['replies']);
         return ['topic' => $topic, 'posts' => $posts, 'page' => $page, 'pages' => $pages, 'first' => $offset === 0];
     }
 
@@ -209,6 +213,18 @@ final class Forum
         $topics = Db::run('SELECT DISTINCT topic_id FROM posts WHERE user_id = ?', [$userId])->fetchAll(\PDO::FETCH_COLUMN);
         Db::run('UPDATE posts SET hidden = 1 WHERE user_id = ?', [$userId]);
         Db::run('UPDATE topics SET hidden = 1 WHERE user_id = ?', [$userId]);
+        foreach ($topics as $topic) {
+            self::recount((int) $topic);
+        }
+    }
+
+    /** Erase the words of someone who has asked for their posts to go. */
+    public static function eraseAllBy(int $userId): void
+    {
+        $topics = Db::run('SELECT DISTINCT topic_id FROM posts WHERE user_id = ?', [$userId])->fetchAll(\PDO::FETCH_COLUMN);
+        Db::run('DELETE t FROM topics t WHERE t.user_id = ? AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.topic_id = t.id AND NOT p.user_id <=> t.user_id)', [$userId]);
+        Db::run("UPDATE topics SET title = 'Removed topic' WHERE user_id = ?", [$userId]);
+        Db::run("UPDATE posts SET body = '', hidden = 1 WHERE user_id = ?", [$userId]);
         foreach ($topics as $topic) {
             self::recount((int) $topic);
         }

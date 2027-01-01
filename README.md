@@ -3,9 +3,9 @@
 A community website for the two villages: news, events, a business directory, a picture gallery and a forum.
 It has an HTML and JavaScript front end, a PHP API and a MySQL (MariaDB) database, with no framework or build step.
 
-**Built so far (steps 1 to 3 of 4):** accounts, an admin area with roles and bans, news, an events calendar, a
-business directory with claims, a forum, a picture gallery, reports, a blocked words filter, and dark mode. Still to
-come: final checks on the real hosting, a privacy notice and house rules.
+**What it does:** accounts, an admin area with roles and bans, news, an events calendar, a
+business directory with claims, a forum, a picture gallery, reports, a blocked words filter, house rules,
+a privacy page, a contact page and dark mode.
 
 ## What is where
 
@@ -29,8 +29,11 @@ No SSH is needed.
    contents go into it. `app` goes beside it, not inside it. Remove any holding page 20i put in `public_html`.
 4. Open `/install.php` on the site's address and fill in the form. It asks for a code from
    `app/storage/install-code.txt`, so nobody else can set the site up before you do.
-5. Log in, open **Admin**, and check that the IP address shown is yours. If it isn't, IP bans would hit the wrong
-   people: see `client_ip_key` in `app/config.example.php`. Check again once your own domain is in use.
+5. Log in and open **Admin**, then **Settings**. Fill in who runs the site and the contact email, which the privacy
+   page needs.
+6. Open **Site check** and fix anything marked "Fix" or "Check". Send yourself a test email. If the IP address shown is
+   not yours, IP bans would hit the wrong people: see `client_ip_key` in `app/config.example.php`. Check again once
+   your own domain is in use.
 
 **Uploading a new version:** make a backup, upload both folders over the old ones, then open `/install.php` again. It
 updates the database if the new version needs it. `app/config.php` and `app/storage` are not part of the download, so
@@ -69,6 +72,15 @@ With SSH, `php app/bin/migrate.php` and `php app/bin/create-admin.php <username>
 - Anyone, with or without an account, can report a forum post, photo, event or business. Reports go to **Admin**.
 - Hiding a post keeps it in the database, so staff can restore it. The same goes for posts that members delete.
 - When banning someone, staff can also hide everything that person has posted.
+
+## Privacy, safety and the law
+
+- `privacy.html` says how long things are kept. `app/src/Tidy.php` does the deleting, once a day. Change both together.
+- `rules.html` and the contact form cover reports, complaints and appeals. Messages go to **Admin** and the contact
+  email. Banned people can still write in.
+- Members can delete their own account. Admins can delete a member's account and posts from **People**.
+- The site has no likes, view counts, public reply counts, endless scrolling or recommended posts. That is on purpose.
+  Check Ofcom's rules on under-16s and social media before adding any of them, and update the risk assessment first.
 
 ## Running it on your own computer
 

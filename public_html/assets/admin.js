@@ -1,6 +1,6 @@
 // The admin area. The API checks permissions itself; hiding things here is only for tidiness.
 import { api, el, handleForm, notice, site } from './site.js';
-import { eventDate, eventWhen, photoUrl, postedAt, postedOn, villages } from './content.js';
+import { deleteButton, eventDate, eventWhen, photoUrl, postedAt, postedOn, villages } from './content.js';
 
 const $ = (id) => document.getElementById(id);
 const when = (utc) => utc ? new Date(utc.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
@@ -52,6 +52,16 @@ async function loadUsers() {
     if (user.role === 'member' && !user.banned) {
       actions.append(el('button', { type: 'button', className: 'small', onclick: () => openBan(user) }, 'Ban'));
     }
+    if (me.role === 'admin' && user.role === 'member') {
+      const button = deleteButton('Delete', () => run(async () => {
+        const reply = await api('admin/users/delete', { user_id: user.id });
+        await loadUsers();
+        return reply;
+      }));
+      button.classList.add('small');
+      button.title = 'Delete this account and everything it posted';
+      actions.append(button);
+    }
     return el('tr', {},
       cell('Person', el('strong', {}, user.username), ' ', user.banned ? el('span', { className: 'tag' }, 'Banned') : '', hint(user.email)),
       cell('Role', roleNames[user.role], user.email_verified_at ? null : hint('Email not confirmed')),
@@ -95,7 +105,7 @@ async function loadBans() {
 async function loadSettings() {
   const data = await api('site');
   const fields = $('settings').elements;
-  for (const name of ['site_name', 'tagline', 'contact_email', 'radius_miles']) fields[name].value = data[name];
+  for (const name of ['site_name', 'tagline', 'operator_name', 'contact_email', 'radius_miles']) fields[name].value = data[name];
   fields.registration_open.checked = data.registration_open;
 }
 
@@ -163,6 +173,27 @@ async function loadReports() {
   setCount('reports', 'Reports', reports.length);
 }
 
+async function loadMessages() {
+  const { messages } = await api('admin/messages');
+  $('messages').replaceChildren(...(messages.length ? messages.map((m) => el('article', { className: 'queue' },
+    el('h3', {}, m.about),
+    el('p', { className: 'hint' }, `${m.name}, `, el('a', { href: `mailto:${m.email}?subject=${encodeURIComponent('Your message to us')}` }, m.email), `, ${postedAt(m.created_at)}${m.status === 'closed' ? '. Done' : ''}`),
+    el('p', { className: 'written' }, m.body),
+    m.status === 'open' ? el('div', { className: 'row-actions' }, el('button', { type: 'button', onclick: () => run(async () => {
+      const reply = await api('admin/messages/close', { id: m.id });
+      await loadMessages();
+      return reply;
+    }) }, 'Mark as done')) : '')) : [el('p', {}, 'No messages yet. They come from the contact page.')]));
+  setCount('messages', 'Messages', messages.filter((m) => m.status === 'open').length);
+}
+
+async function loadChecks() {
+  const { checks } = await api('admin/checks');
+  const words = { good: 'OK', warn: 'Check', bad: 'Fix' };
+  $('checks').replaceChildren(...checks.map((check) => el('li', {},
+    el('span', { className: 'result ' + check.result }, words[check.result]), el('div', {}, el('strong', {}, check.name), el('p', {}, check.detail)))));
+}
+
 async function loadForum() {
   const { categories } = await api('forum');
   const row = (section) => {
@@ -199,7 +230,7 @@ async function loadWords() {
   }) }, word.inside ? `${word.word} (anywhere)` : word.word)));
 }
 
-const loaders = { approvals: loadApprovals, reports: loadReports, forum: loadForum, news: loadNews, words: loadWords, overview: loadOverview, people: loadUsers, bans: loadBans, settings: loadSettings };
+const loaders = { approvals: loadApprovals, reports: loadReports, messages: loadMessages, checks: loadChecks, forum: loadForum, news: loadNews, words: loadWords, overview: loadOverview, people: loadUsers, bans: loadBans, settings: loadSettings };
 const tabs = [...document.querySelectorAll('[role=tab]')];
 
 function show(name) {
@@ -209,6 +240,7 @@ function show(name) {
     tab.setAttribute('aria-selected', String(on));
     tab.tabIndex = on ? 0 : -1;
     $('tab-' + tab.dataset.tab).hidden = !on;
+    if (on) tab.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   run(loaders[name]);
 }
@@ -225,6 +257,7 @@ tabs.forEach((tab, i) => {
   });
 });
 
+$('test-email').addEventListener('click', () => run(() => api('admin/checks/email', {})));
 $('search').addEventListener('submit', (event) => { event.preventDefault(); page = 1; run(loadUsers); });
 $('prev').addEventListener('click', () => { page--; run(loadUsers); });
 $('next').addEventListener('click', () => { page++; run(loadUsers); });
@@ -246,13 +279,14 @@ if (!user || user.role === 'member') {
   location.replace(user ? '/' : '/login.html');
 } else {
   me = user;
-  const adminOnly = ['settings', 'forum'];
+  const adminOnly = ['settings', 'forum', 'messages', 'checks'];
   for (const tab of tabs) tab.hidden = adminOnly.includes(tab.dataset.tab) && me.role !== 'admin';
   $('q').value = new URLSearchParams(location.search).get('q') ?? '';
   $('admin').hidden = false;
-  const { waiting, reports } = await site;
+  const { waiting, reports, messages } = await site;
   setCount('approvals', 'Approvals', waiting);
   setCount('reports', 'Reports', reports);
+  setCount('messages', 'Messages', messages);
   const start = location.hash.slice(1);
-  show(start in loaders && (!adminOnly.includes(start) || me.role === 'admin') ? start : reports ? 'reports' : waiting ? 'approvals' : 'overview');
+  show(start in loaders && (!adminOnly.includes(start) || me.role === 'admin') ? start : reports ? 'reports' : waiting ? 'approvals' : messages ? 'messages' : 'overview');
 }
