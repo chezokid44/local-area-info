@@ -92,7 +92,7 @@ button:disabled { opacity: .55; cursor: default; }
 form { display: grid; gap: 18px; }
 label { font-weight: 600; display: grid; gap: 6px; }
 label small, .hint { font-weight: 400; color: var(--soft); font-size: 15px; }
-input, select { font: 400 16px/1.3 Figtree, "Segoe UI", sans-serif; width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--bg); color: var(--ink); }
+input, select, textarea { font: 400 16px/1.3 Figtree, "Segoe UI", sans-serif; width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--bg); color: var(--ink); }
 input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--brick); }
 label.check { display: flex; align-items: center; gap: 10px; }
 [aria-invalid=true] { border-color: var(--link); border-width: 2.5px; }
@@ -132,6 +132,9 @@ label.check { display: flex; align-items: center; gap: 10px; }
 .brick .button { background: #fff; color: #7f2b1d; border-color: #fff; justify-self: start; }
 .brick .button:hover { background: #fbe5e0; }
 .miles { font: 750 clamp(64px, 8vw, 116px)/.9 Gabarito, "Trebuchet MS", sans-serif; color: var(--gorse); letter-spacing: -.03em; }
+.miles b { font-weight: inherit; }
+.brick p a { color: #fff; }
+.brick button { align-self: end; }
 .miles span { display: block; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.2; letter-spacing: 0; color: #fff; margin-top: 10px; }
 @media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
 
@@ -172,3 +175,57 @@ dialog h2 { font-size: 26px; margin-bottom: 18px; }
 /* Installer */
 .panel.wide { max-width: 600px; }
 .panel form h2 { font-size: 26px; margin-top: 14px; }
+
+/* News, events and businesses */
+textarea { min-height: 150px; line-height: 1.5; resize: vertical; }
+.page { max-width: 860px; margin-inline: auto; display: grid; gap: 20px; }
+.page h1 { font-size: clamp(32px, 4.4vw, 48px); overflow-wrap: anywhere; }
+.page > p > a.button { margin-top: 6px; }
+.head { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; justify-content: space-between; margin-bottom: 28px; }
+.head h1 { font-size: clamp(34px, 4.6vw, 52px); }
+.head .bar { align-items: end; }
+.head select { width: auto; }
+.written { white-space: pre-line; overflow-wrap: anywhere; }
+.summary { font-size: 20px; font-weight: 550; }
+.story { display: grid; gap: 6px; padding-block: 20px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.story:first-child { border-top: 0; padding-top: 0; }
+.story h2 { font-size: 27px; }
+.story h2 a, .story h3 a, .listing h2 a, .agenda a { color: var(--ink); text-decoration-color: var(--link); }
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.agenda li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 16px; align-items: start; overflow-wrap: anywhere; }
+.agenda a { font-weight: 650; font-size: 18px; }
+.agenda .hint { display: block; }
+.date { background: var(--sky); border-radius: 10px; text-align: center; padding: 6px 4px 8px; font-size: 14px; font-weight: 600; line-height: 1.2; }
+.date b { display: block; font: 750 27px/1 Gabarito, "Trebuchet MS", sans-serif; }
+.facts { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr); gap: 10px 24px; margin: 0; padding: 20px 24px; background: var(--sky-pale); border-radius: 12px; }
+.facts dt { font-weight: 650; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.tag.quiet { background: var(--slate); justify-self: start; }
+.month { table-layout: fixed; margin-bottom: 40px; }
+.month th { padding: 8px; }
+.month td { height: 104px; padding: 8px; border: 1px solid var(--line); font-size: 14px; }
+.month td.blank { background: var(--sky-pale); }
+.month td.today { background: var(--sky); }
+.month .day { font-weight: 700; display: block; }
+.month a { display: block; color: var(--ink); text-decoration-color: var(--link); line-height: 1.3; margin-top: 6px; overflow-wrap: break-word; }
+.monthnav { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+.monthnav h2 { margin-right: auto; }
+@media (max-width: 800px) { .month { display: none; } }
+.searchband { background: var(--sky); padding: clamp(32px, 4vw, 52px) var(--gutter); }
+.searchband h1 { font-size: clamp(34px, 4.6vw, 52px); margin-bottom: 22px; }
+.listings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-block: 18px 28px; }
+.listings .empty { grid-column: 1 / -1; }
+.listing { background: var(--sky-pale); border-radius: 12px; padding: 22px; display: grid; gap: 8px; align-content: start; overflow-wrap: anywhere; }
+.listing h2 { font-size: 23px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 18px; align-items: start; }
+.change { border-top: 1px solid var(--line); padding-block: 14px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.change button { justify-self: start; }
+del { background: var(--bad-bg); color: var(--bad-ink); }
+ins { background: var(--good-bg); color: var(--good-ink); text-decoration: none; }
+.mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mine .hint { display: block; }
+.queue { border-top: 1px solid var(--line); padding-block: 20px; display: grid; gap: 10px; max-width: 860px; overflow-wrap: anywhere; }
+.words { display: flex; flex-wrap: wrap; gap: 8px; }
+.lower { padding-top: 0; }
+.head .bar label { flex: none; }
+@media (min-width: 560px) { .head .bar { flex-wrap: nowrap; } .head .bar .button { flex: none; } }

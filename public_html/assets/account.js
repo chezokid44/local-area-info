@@ -1,5 +1,6 @@
 // The sign-up, login, password and account pages.
-import { api, handleForm, notice, site } from './site.js';
+import { api, el, handleForm, needLogin, notice, site } from './site.js';
+import { eventDate, statusTag } from './content.js';
 
 const form = document.querySelector('form');
 const box = document.querySelector('.panel > .notice');
@@ -23,7 +24,11 @@ const pages = {
       }
     });
   },
-  login: () => handleForm(form, 'login', () => { location.href = '/'; }),
+  login: () => handleForm(form, 'login', () => {
+    // Only go on to a page of this site, never to an address someone put in a link.
+    const next = new URL(new URLSearchParams(location.search).get('next') ?? '/', location.origin);
+    location.href = next.origin === location.origin ? next.pathname + next.search : '/';
+  }),
   forgot: () => handleForm(form, 'forgot', finish),
   reset: () => {
     if (!token) {
@@ -41,10 +46,19 @@ const pages = {
     }
   },
   account: async () => {
-    const { user } = await site;
-    if (!user) return location.replace('/login.html');
+    const user = await needLogin();
     for (const key of ['username', 'email']) document.getElementById('my-' + key).textContent = user[key];
     handleForm(form, 'password', () => form.reset());
+    const [{ events }, { businesses, claims }] = await Promise.all([api('events/mine'), api('businesses/mine')]);
+    const fill = (id, rows, empty) => document.getElementById(id).replaceChildren(...(rows.length ? rows : [el('li', { className: 'hint' }, empty)]));
+    fill('my-events', events.map((event) => el('li', {},
+      el('a', { href: `/events.html?id=${event.id}` }, event.title), ' ', statusTag(event.status),
+      el('span', { className: 'hint' }, eventDate(event.starts_at) + (event.repeats === 'no' ? '' : ', repeats')))), 'You have not added any events.');
+    fill('my-businesses', [
+      ...businesses.map((business) => el('li', {}, el('a', { href: `/businesses.html?id=${business.id}` }, business.name), ' ', statusTag(business.status), el('span', { className: 'hint' }, business.town))),
+      ...claims.map((claim) => el('li', {}, el('a', { href: `/businesses.html?id=${claim.id}` }, claim.name), ' ',
+        el('span', { className: 'hint' }, claim.status === 'pending' ? 'Your claim is being checked' : 'Your claim was turned down'))),
+    ], 'You do not look after any listings.');
   },
 };
 pages[document.body.dataset.page]();

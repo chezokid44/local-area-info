@@ -62,6 +62,18 @@ final class Request
         return $value;
     }
 
+    /** A text field that has to be filled in. */
+    public static function required(string $name, int $max = 255): string
+    {
+        $value = self::text($name, $max);
+        return $value !== '' ? $value : throw new ApiError(422, 'Please fill this in.', $name);
+    }
+
+    public static function page(): int
+    {
+        return min(100000, max(1, (int) self::query('page')));
+    }
+
     public static function int(string $name): int
     {
         $value = self::body()[$name] ?? 0;

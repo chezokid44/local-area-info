@@ -19,6 +19,9 @@ return [
         'from' => 'noreply@example.co.uk',
     ],
 
+    // Where postcodes are looked up. Leave as null to use https://api.postcodes.io.
+    'postcode_api' => null,
+
     // Leave as null unless the admin dashboard shows the wrong IP address for you.
     // If a proxy or CDN hides visitors' addresses, name the $_SERVER key it sets,
     // e.g. 'HTTP_CF_CONNECTING_IP'. Only do so if ALL traffic passes through that proxy,

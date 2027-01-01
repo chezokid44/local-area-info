@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>What's on | Cheslyn Hay &amp; Great Wyrley</title>
+  <meta name="description" content="Events in Cheslyn Hay and Great Wyrley, by date.">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/events.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band" id="view" hidden><div class="wrap">
+      <div class="head">
+        <h1>What's on</h1>
+        <div class="bar">
+          <label>Show <select id="village">
+              <option value="">Both villages</option>
+              <option value="cheslyn_hay">Cheslyn Hay</option>
+              <option value="great_wyrley">Great Wyrley</option>
+          </select></label>
+          <a class="button" href="/event-edit.html">Add an event</a>
+        </div>
+      </div>
+      <div class="monthnav">
+        <h2 id="month" aria-live="polite"></h2>
+        <button type="button" class="plain small" id="prev">Previous</button>
+        <button type="button" class="plain small" id="next">Next</button>
+      </div>
+      <table class="month" aria-labelledby="month">
+        <thead><tr><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th><th>Saturday</th><th>Sunday</th></tr></thead>
+        <tbody id="grid"></tbody>
+      </table>
+      <div id="list"></div>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

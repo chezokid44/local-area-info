@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Local news | Cheslyn Hay &amp; Great Wyrley</title>
+  <meta name="description" content="The latest news from Cheslyn Hay and Great Wyrley.">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/news.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="band" id="view" hidden><div class="page" id="inner">
+      <div class="head">
+        <h1>Local news</h1>
+        <label>Show <select id="village">
+              <option value="">Both villages</option>
+              <option value="cheslyn_hay">Cheslyn Hay</option>
+              <option value="great_wyrley">Great Wyrley</option>
+        </select></label>
+      </div>
+      <div id="list"></div>
+      <div class="pager" id="pager"></div>
+    </div></div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>
