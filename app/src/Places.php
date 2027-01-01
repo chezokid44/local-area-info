@@ -8,14 +8,19 @@ final class Places
 {
     public const VILLAGES = ['both' => 'Both villages', 'cheslyn_hay' => 'Cheslyn Hay', 'great_wyrley' => 'Great Wyrley'];
 
-    /** Midway between the villages (OS grid SJ976069 and SJ994068). Distances are measured from here. */
-    public const CENTRE = [52.6588, -2.0237];
+    /** Midway between the centres of the two villages. Distances are measured from here. */
+    public const CENTRE = [52.6606, -2.0244];
 
-    /** Towns and villages a business can choose. The postcode decides whether it is close enough. */
-    public const TOWNS = ['Cheslyn Hay', 'Great Wyrley', 'Aldridge', 'Bilbrook', 'Bilston', 'Bloxwich', 'Brewood', 'Brownhills', 'Burntwood',
-        'Cannock', 'Codsall', 'Coven', 'Darlaston', 'Essington', 'Featherstone', 'Heath Hayes', 'Hednesford', 'Huntington', 'Landywood',
-        'Lichfield', 'Norton Canes', 'Pelsall', 'Penkridge', 'Rugeley', 'Rushall', 'Shareshill', 'Shenstone', 'Streetly', 'Walsall',
-        'Walsall Wood', 'Wednesbury', 'Wednesfield', 'Willenhall', 'Wolverhampton'];
+    /**
+     * Towns and villages a business can choose: those within 10 miles, plus a few whose edges are.
+     * The postcode decides whether the business itself is close enough.
+     */
+    public const TOWNS = ['Cheslyn Hay', 'Great Wyrley', 'Acton Trussell', 'Aldridge', 'Armitage', 'Bilbrook', 'Bilston', 'Bloxwich', 'Brewood',
+        'Bridgtown', 'Brownhills', 'Burntwood', 'Cannock', 'Chasetown', 'Codsall', 'Coseley', 'Coven', 'Darlaston', 'Dudley',
+        'Essington', 'Featherstone', 'Great Barr', 'Great Haywood', 'Hammerwich', 'Heath Hayes', 'Hednesford', 'Huntington',
+        'Landywood', 'Lichfield', 'Little Aston', 'Norton Canes', 'Pelsall', 'Penkridge', 'Perton', 'Rugeley', 'Rushall',
+        'Sedgley', 'Shareshill', 'Shenstone', 'Stafford', 'Streetly', 'Sutton Coldfield', 'Tettenhall', 'Tipton', 'Walsall',
+        'Walsall Wood', 'Wednesbury', 'Wednesfield', 'West Bromwich', 'Wheaton Aston', 'Willenhall', 'Wolverhampton'];
 
     public static function village(string $value): string
     {

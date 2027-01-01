@@ -2,7 +2,7 @@
 import { api, el, handleForm, notice, site } from './site.js';
 import { $, empty, fillSelect, pager, paragraphs, postedOn, problem, query, setTitle, statusTag } from './content.js';
 
-const away = (miles) => Number(miles) < 0.5 ? 'In the villages' : `${Number(miles)} ${Number(miles) === 1 ? 'mile' : 'miles'} away`;
+const away = ({ town, miles }) => ['Cheslyn Hay', 'Great Wyrley'].includes(town) ? 'In the villages' : `${Number(miles)} ${Number(miles) === 1 ? 'mile' : 'miles'} away`;
 
 async function load(page = 1) {
   const values = Object.fromEntries([...new FormData($('search'))].filter(([, value]) => value));
@@ -11,7 +11,7 @@ async function load(page = 1) {
   $('count').textContent = data.total === 1 ? '1 business' : `${data.total} businesses`;
   $('list').replaceChildren(...(data.businesses.length ? data.businesses.map((business) => el('article', { className: 'listing' },
     el('h2', {}, el('a', { href: `/businesses.html?id=${business.id}` }, business.name)),
-    el('p', { className: 'hint' }, `${business.category}, ${business.town}. ${away(business.miles)}.`),
+    el('p', { className: 'hint' }, `${business.category}, ${business.town}. ${away(business)}.`),
     el('p', {}, business.description.length === 160 ? business.description.replace(/\s+\S*$/, '') + '...' : business.description),
     business.phone ? el('p', {}, el('a', { href: 'tel:' + business.phone.replace(/[^\d+]/g, '') }, business.phone)) : null))
     : [empty('No businesses found', Object.keys(values).length ? 'Try fewer words, or a wider area.' : 'The first listings will appear here soon.')]));
@@ -63,7 +63,7 @@ async function one(id) {
     el('p', {}, el('a', { href: '/businesses.html' }, 'All businesses')),
     el('h1', {}, item.name),
     statusTag(item.status) ?? '',
-    el('p', { className: 'hint' }, `${item.category}. ${away(item.miles)}.`),
+    el('p', { className: 'hint' }, `${item.category}. ${away(item)}.`),
     ...paragraphs(item.description),
     el('dl', { className: 'facts' },
       ...row('Address', el('a', { href: 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(item.postcode) }, address)),
