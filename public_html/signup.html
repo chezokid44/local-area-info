@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up | Cheslyn Hay &amp; Great Wyrley</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/account.js"></script>
+</head>
+<body data-page="signup">
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="panel-page">
+      <div class="panel">
+        <h1>Sign up</h1>
+        <p class="notice" role="status" hidden></p>
+        <form>
+          <label>Username <small>Everyone will see this. Use 3 to 20 letters, numbers or underscores.</small>
+            <input name="username" id="username" autocomplete="username" maxlength="20" required></label>
+          <label>Email address <small>Only the people who run the site can see this.</small>
+            <input name="email" id="email" type="email" autocomplete="email" required></label>
+          <label>Password <small>At least 10 characters. Three random words work well.</small>
+            <input name="password" id="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+          <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+          <button type="submit">Create my account</button>
+        </form>
+        <p>Already have an account? <a href="/login.html">Log in</a></p>
+      </div>
+    </div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>

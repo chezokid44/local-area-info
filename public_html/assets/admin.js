@@ -1,0 +1,148 @@
+// The admin area. The API checks permissions itself; hiding things here is only for tidiness.
+import { api, el, handleForm, notice, site } from './site.js';
+
+const $ = (id) => document.getElementById(id);
+const when = (utc) => utc ? new Date(utc.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
+const cell = (label, ...children) => { const td = el('td', {}, ...children); td.dataset.label = label; return td; };
+const hint = (text) => el('span', { className: 'hint' }, text);
+const message = (text, kind) => notice($('message'), text, kind);
+const roleNames = { member: 'Member', moderator: 'Moderator', admin: 'Admin' };
+let me;
+let page = 1;
+let banTarget;
+
+async function run(task) {
+  try {
+    const reply = await task();
+    if (reply?.message) message(reply.message, 'good');
+  } catch (error) {
+    message(error.message, 'bad');
+  }
+}
+
+async function loadOverview() {
+  const data = await api('admin/overview');
+  $('figures').replaceChildren(...[['Members', data.members], ['Joined this week', data.new_this_week], ['Waiting to confirm email', data.unconfirmed], ['Active bans', data.bans]]
+    .map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, String(value)))));
+  $('my-ip').textContent = data.your_ip;
+  const actions = { ban: 'Banned', unban: 'Removed ban on', role: 'Changed role of', settings: '' };
+  $('log').replaceChildren(...data.log.map((entry) => el('tr', {},
+    cell('When', when(entry.created_at)),
+    cell('Who', entry.username ?? 'Deleted account'),
+    cell('What', `${actions[entry.action] ?? entry.action} ${entry.detail}`.trim()))));
+  $('log-empty').hidden = data.log.length > 0;
+}
+
+async function loadUsers() {
+  const data = await api('admin/users?' + new URLSearchParams({ q: $('q').value, page }));
+  $('users').replaceChildren(...data.users.map((user) => {
+    const actions = el('div', { className: 'row-actions' });
+    if (me.role === 'admin' && user.id !== me.id) {
+      const select = el('select', { ariaLabel: `Role for ${user.username}` },
+        ...Object.entries(roleNames).map(([value, name]) => el('option', { value, selected: value === user.role }, name)));
+      select.addEventListener('change', () => run(async () => {
+        try { return await api('admin/users/role', { user_id: user.id, role: select.value }); }
+        finally { await loadUsers(); }
+      }));
+      actions.append(select);
+    }
+    if (user.role === 'member' && !user.banned) {
+      actions.append(el('button', { type: 'button', className: 'small', onclick: () => openBan(user) }, 'Ban'));
+    }
+    return el('tr', {},
+      cell('Person', el('strong', {}, user.username), ' ', user.banned ? el('span', { className: 'tag' }, 'Banned') : '', hint(user.email)),
+      cell('Role', roleNames[user.role], user.email_verified_at ? null : hint('Email not confirmed')),
+      cell('IP address', user.last_ip ?? user.signup_ip ?? 'Unknown'),
+      cell('Last seen', when(user.last_seen_at)),
+      cell('', actions));
+  }));
+  $('users-count').textContent = data.total === 1 ? '1 person' : `${data.total} people`;
+  $('page').textContent = `Page ${data.page} of ${data.pages}`;
+  $('prev').disabled = data.page <= 1;
+  $('next').disabled = data.page >= data.pages;
+}
+
+function openBan(user) {
+  banTarget = user;
+  $('ban-title').textContent = `Ban ${user.username}?`;
+  const ip = user.last_ip ?? user.signup_ip;
+  $('ban-ip').textContent = ip ?? 'none known';
+  const form = $('ban-user');
+  form.reset();
+  form.elements.include_ip.disabled = !ip;
+  $('ban-dialog').showModal();
+}
+
+async function loadBans() {
+  const { bans } = await api('admin/bans');
+  const types = { email: 'Email', username: 'Username', ip: 'IP address' };
+  $('bans').replaceChildren(...bans.map((ban) => el('tr', {},
+    cell('Banned', el('strong', {}, ban.value), hint(types[ban.type])),
+    cell('Reason', ban.reason || 'None given'),
+    cell('Ends', ban.expired ? 'Expired' : ban.expires_at ? when(ban.expires_at) : 'Never'),
+    cell('Added by', ban.created_by ?? 'Deleted account', hint(when(ban.created_at))),
+    cell('', el('button', { type: 'button', className: 'plain small', onclick: () => run(async () => {
+      const reply = await api('admin/bans/remove', { id: ban.id });
+      await loadBans();
+      return reply;
+    }) }, 'Remove')))));
+  $('bans-empty').hidden = bans.length > 0;
+}
+
+async function loadSettings() {
+  const data = await api('site');
+  const fields = $('settings').elements;
+  for (const name of ['site_name', 'tagline', 'contact_email']) fields[name].value = data[name];
+  fields.registration_open.checked = data.registration_open;
+}
+
+const loaders = { overview: loadOverview, people: loadUsers, bans: loadBans, settings: loadSettings };
+const tabs = [...document.querySelectorAll('[role=tab]')];
+
+function show(name) {
+  message('');
+  for (const tab of tabs) {
+    const on = tab.dataset.tab === name;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $('tab-' + tab.dataset.tab).hidden = !on;
+  }
+  run(loaders[name]);
+}
+
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => show(tab.dataset.tab));
+  tab.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const visible = tabs.filter((t) => !t.hidden);
+    const next = visible[(visible.indexOf(tab) + step + visible.length) % visible.length];
+    next.focus();
+    show(next.dataset.tab);
+  });
+});
+
+$('search').addEventListener('submit', (event) => { event.preventDefault(); page = 1; run(loadUsers); });
+$('prev').addEventListener('click', () => { page--; run(loadUsers); });
+$('next').addEventListener('click', () => { page++; run(loadUsers); });
+$('ban-cancel').addEventListener('click', () => $('ban-dialog').close());
+handleForm($('ban-user'), 'admin/users/ban', (reply) => {
+  $('ban-dialog').close();
+  message(reply.message, 'good');
+  run(loadUsers);
+}, () => ({ user_id: banTarget.id, days: Number($('ban-user').elements.days.value) }));
+handleForm($('add-ban'), 'admin/bans', () => {
+  $('add-ban').elements.value.value = '';
+  run(loadBans);
+}, () => ({ days: Number($('add-ban').elements.days.value) }));
+handleForm($('settings'), 'admin/settings');
+
+const { user } = await site;
+if (!user || user.role === 'member') {
+  location.replace(user ? '/' : '/login.html');
+} else {
+  me = user;
+  tabs.find((tab) => tab.dataset.tab === 'settings').hidden = me.role !== 'admin';
+  $('admin').hidden = false;
+  show('overview');
+}

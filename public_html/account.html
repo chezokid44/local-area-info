@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your account | Cheslyn Hay &amp; Great Wyrley</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/account.js"></script>
+</head>
+<body data-page="account">
+  <a class="skip" href="#main">Skip to the main content</a>
+  <header class="top"></header>
+  <main id="main">
+    <div class="panel-page">
+      <div class="panel">
+        <h1>Your account</h1>
+        <p class="notice" role="status" hidden></p>
+        <p>You are logged in as <strong id="my-username"></strong>, using <strong id="my-email"></strong>.</p>
+        <h2>Change your password</h2>
+        <form>
+          <label>Current password <input name="password" id="password" type="password" autocomplete="current-password" required></label>
+          <label>New password <small>At least 10 characters.</small>
+            <input name="new_password" id="new_password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+          <button type="submit">Change password</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <footer class="foot"></footer>
+</body>
+</html>
